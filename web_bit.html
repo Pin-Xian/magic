@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>霍格華茲魔藥學實驗室 · 雙 Web:Bit 雙向同步版</title>
+  <style>
+    :root {
+      --bg-dark: #090710;
+      --gold: #e5b84b;
+      --gold-light: #fde08d;
+      --parchment: #f4ebd8;
+      --panel: rgba(20, 16, 34, 0.9);
+      --border: rgba(229, 184, 75, 0.35);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100vw; height: 100vh; overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #1d1433 0%, #090710 85%);
+      color: var(--parchment);
+      font-family: "Noto Serif TC", "Microsoft JhengHei", serif;
+    }
+    .app {
+      width: 100%; height: 100%; display: grid;
+      grid-template-rows: 58px 1fr 148px;
+      padding: 12px 20px; gap: 10px;
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border); padding-bottom: 8px;
+    }
+    .title { font-size: 1.35rem; font-weight: 800; color: var(--gold-light); letter-spacing: 2px; }
+    .stage-bar { display: flex; gap: 8px; align-items: center; }
+    .stage-pill {
+      padding: 5px 12px; border-radius: 999px; font-size: 0.85rem;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15);
+      color: #a89bb8;
+    }
+    .stage-pill.active {
+      background: rgba(229, 184, 75, 0.22); border-color: var(--gold);
+      color: var(--gold-light); font-weight: 700; box-shadow: 0 0 12px rgba(229,184,75,0.3);
+    }
+    .stage-pill.done {
+      background: rgba(74, 222, 128, 0.18); border-color: #4ade80; color: #86efac;
+    }
+    .btn {
+      background: linear-gradient(135deg, #3b2667, #231542);
+      border: 1px solid var(--gold); color: var(--gold-light);
+      padding: 6px 14px; border-radius: 8px; cursor: pointer; font-weight: 700;
+      transition: transform 0.12s, box-shadow 0.2s;
+    }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 0 12px rgba(229,184,75,0.4); }
+    .btn:active { transform: scale(0.96); }
+
+    main {
+      display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 16px; align-items: center;
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px; height: 100%; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .card h3 { color: var(--gold); font-size: 1rem; border-bottom: 1px solid rgba(229,184,75,0.2); padding-bottom: 6px; }
+    .recipe-box {
+      background: rgba(0,0,0,0.35); border-radius: 10px; padding: 12px;
+      border-left: 4px solid var(--gold); margin-top: 8px;
+    }
+    .recipe-formula { font-size: 1.3rem; font-weight: 800; color: #fff; margin: 4px 0; }
+    .elements-shelf { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .elem-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 14px; border-radius: 10px; background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1); transition: all 0.18s;
+    }
+    .elem-item.selected {
+      background: rgba(229, 184, 75, 0.22); border-color: var(--gold-light);
+      transform: scale(1.03); box-shadow: 0 0 16px rgba(229,184,75,0.35);
+    }
+    .elem-badge { font-size: 1.25rem; font-weight: 900; width: 42px; }
+
+    /* 坩堝區 */
+    .cauldron-zone {
+      position: relative; height: 100%; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+    .cauldron-wrap {
+      position: relative; width: 230px; height: 190px; display: flex;
+      align-items: center; justify-content: center; cursor: pointer;
+    }
+    .cauldron-wrap.shaking { animation: shakeCauldron 0.14s infinite; }
+    @keyframes shakeCauldron {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      25% { transform: translate(-8px, -3px) rotate(-4deg); }
+      75% { transform: translate(8px, 3px) rotate(4deg); }
+    }
+    .magic-ring {
+      position: absolute; width: 250px; height: 250px; border-radius: 50%;
+      border: 2px dashed rgba(229,184,75,0.5); opacity: 0; pointer-events: none;
+    }
+    .magic-ring.active { opacity: 1; animation: spinRing 1.4s linear infinite; }
+    @keyframes spinRing { to { transform: rotate(360deg); } }
+
+    .cauldron-body {
+      width: 190px; height: 145px; background: radial-gradient(circle at 35% 30%, #3b354a, #14111c 75%);
+      border-radius: 24px 24px 85px 85px; border: 3px solid #584e6e;
+      box-shadow: 0 18px 36px rgba(0,0,0,0.8), inset 0 -12px 24px rgba(0,0,0,0.9);
+      position: relative; display: flex; align-items: center; justify-content: center;
+    }
+    .cauldron-rim {
+      position: absolute; top: -12px; width: 204px; height: 24px;
+      background: linear-gradient(90deg, #272233, #5c5273, #272233);
+      border-radius: 50%; border: 2px solid #756991;
+    }
+    .potion-liquid {
+      position: absolute; top: -6px; width: 184px; height: 16px; border-radius: 50%;
+      background: #38bdf8; box-shadow: 0 0 20px #38bdf8; transition: background 0.4s, box-shadow 0.4s;
+    }
+    .added-chips {
+      display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
+      min-height: 36px; margin-top: 12px; max-width: 320px;
+    }
+    .chip {
+      padding: 4px 10px; border-radius: 999px; font-weight: 800; font-size: 0.9rem;
+      background: rgba(255,255,255,0.12); border: 1px solid var(--gold);
+      animation: popIn 0.2s ease-out;
+    }
+    @keyframes popIn { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .status-banner {
+      margin-top: 10px; padding: 8px 14px; border-radius: 10px; text-align: center;
+      background: rgba(0,0,0,0.45); border: 1px solid rgba(229,184,75,0.3);
+      font-size: 0.92rem; min-height: 40px; width: 92%;
+    }
+
+    /* 底部雙 Webbit 控制列 */
+    footer {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    }
+    .wb-panel {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 10px 16px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .wb-controls { display: flex; gap: 8px; }
+    .flash-overlay {
+      position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 99;
+      background: radial-gradient(circle, rgba(255,100,30,0.85), rgba(180,20,20,0.9));
+      transition: opacity 0.35s;
+    }
+    .flash-overlay.boom { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="flash-overlay" id="flashOverlay"></div>
+  <div class="app">
+    <header>
+      <div class="title">⚗️ 霍格華茲魔藥學實驗室 · Web:Bit 雙向控制</div>
+      <div class="stage-bar">
+        <div class="stage-pill active" id="pill1">關卡 1：H₂O</div>
+        <div class="stage-pill" id="pill2">關卡 2：NaCl</div>
+        <div class="stage-pill" id="pill3">關卡 3：H₂CO₃</div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn" id="btnConn1">連線 Webbit #1（選元素）</button>
+        <button class="btn" id="btnConn2">連線 Webbit #2（搖晃混合）</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- 左側：元素架（順序與 Webbit #1 一致：C, O, H, Cl, Na） -->
+      <section class="card">
+        <div>
+          <h3>🧪 元素架（A 上一個 / B 下一個）</h3>
+          <div class="elements-shelf" id="elemShelf"></div>
+        </div>
+        <div style="font-size:0.8rem; color:#b8adc9;">
+          提示：實體 Webbit 按 <b>A 鍵</b>往回切、<b>B 鍵</b>往前切，<b>同時按 A+B 鍵</b>投入元素。
+        </div>
+      </section>
+
+      <!-- 中央：魔法坩堝 -->
+      <section class="cauldron-zone">
+        <div class="cauldron-wrap" id="cauldronWrap" title="點擊或搖晃 Webbit #2 混合">
+          <div class="magic-ring" id="magicRing"></div>
+          <div class="cauldron-body">
+            <div class="cauldron-rim"></div>
+            <div class="potion-liquid" id="potionLiquid"></div>
+            <span style="font-size:2rem;">🔥</span>
+          </div>
+        </div>
+        <div class="added-chips" id="addedChips"></div>
+        <div class="status-banner" id="statusBanner">歡迎來到魔藥學教室！請先調配第一關配方：<b>H + H + O = H₂O</b></div>
+        <div style="margin-top:8px; display:flex; gap:8px;">
+          <button class="btn" onclick="clearCauldron()">清空坩堝</button>
+        </div>
+      </section>
+
+      <!-- 右側：關卡目標與已發現配方 -->
+      <section class="card">
+        <div>
+          <h3>📜 當前課程任務</h3>
+          <div class="recipe-box">
+            <div style="font-size:0.82rem; color:var(--gold-light);" id="stageTitle">關卡 1 / 3：純淨水源藥水</div>
+            <div class="recipe-formula" id="stageFormula">H + H + O = H₂O</div>
+            <div style="font-size:0.82rem; color:#d4c8e0;" id="stageHint">從元素架加入 2 個 H 與 1 個 O，再搖晃混合。</div>
+          </div>
+        </div>
+        <div>
+          <h3>📖 課堂發現記錄</h3>
+          <div id="codexList" style="font-size:0.85rem; color:#cbbfe0; margin-top:6px; line-height:1.5;">
+            尚未發現額外化合物（可自由嘗試 O₂、H₂、CO₂、CH₄、HCl 等組合）。
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wb-panel">
+        <div>
+          <div style="font-weight:800; color:var(--gold-light);">Webbit #1（元素選擇與加入器）</div>
+          <div style="font-size:0.8rem; color:#a89bb8;" id="wb1Status">未連線（可用右側模擬按鈕或鍵盤 ← → / Enter）</div>
+        </div>
+        <div class="wb-controls">
+          <button class="btn" onclick="prevElement()">A：上一個</button>
+          <button class="btn" onclick="nextElement()">B：下一個</button>
+          <button class="btn" onclick="addCurrentElement()">A+B：加入</button>
+        </div>
+      </div>
+
+      <div class="wb-panel">
+        <div>
+          <div style="font-weight:800; color:var(--gold-light);">Webbit #2（搖晃混合器）</div>
+          <div style="font-size:0.8rem; color:#a89bb8;" id="wb2Status">未連線（可用右側按鈕或空白鍵 Space 搖晃）</div>
+        </div>
+        <div class="wb-controls">
+          <button class="btn" onclick="shakeMix()">🪄 搖晃混合（SHAKE）</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    // 順序完全對齊 Webbit #1 的 idx 0~4：C, O, H, Cl, Na
+    const ELEMENTS = [
+      { sym: "C",  name: "碳 Carbon",     color: "#facc15" },
+      { sym: "O",  name: "氧 Oxygen",     color: "#f87171" },
+      { sym: "H",  name: "氫 Hydrogen",   color: "#38bdf8" },
+      { sym: "Cl", name: "氯 Chlorine",   color: "#4ade80" },
+      { sym: "Na", name: "鈉 Sodium",     color: "#c084fc" }
+    ];
+
+    const STAGES = [
+      {
+        title: "關卡 1 / 3：純淨水源藥水",
+        formula: "H + H + O = H₂O",
+        hint: "加入 2 個 H 與 1 個 O，搖晃 Webbit #2 合成基底水。",
+        need: { H: 2, O: 1 },
+        hasWaterBase: false,
+        resultName: "H₂O（純淨魔藥基底水）",
+        liquidColor: "#38bdf8"
+      },
+      {
+        title: "關卡 2 / 3：結晶鹽水藥劑",
+        formula: "H₂O + Na + Cl = NaCl",
+        hint: "坩堝已有 H₂O 基底！再加入 1 個 Na 與 1 個 Cl 搖晃混合。",
+        need: { Na: 1, Cl: 1 },
+        hasWaterBase: true,
+        resultName: "NaCl（氯化鈉結晶藥劑）",
+        liquidColor: "#c084fc"
+      },
+      {
+        title: "關卡 3 / 3：氣泡碳酸魔藥",
+        formula: "H₂O + C + O + O = H₂CO₃",
+        hint: "坩堝已有 H₂O 基底！再加入 1 個 C 與 2 個 O 搖晃混合。",
+        need: { C: 1, O: 2 },
+        hasWaterBase: true,
+        resultName: "H₂CO₃（碳酸水魔藥）",
+        liquidColor: "#facc15"
+      }
+    ];
+
+    const SIDE_RECIPES = {
+      "O:2": "O₂（氧氣）",
+      "H:2": "H₂（氫氣）",
+      "O:3": "O₃（臭氧）",
+      "C:1,O:2": "CO₂（二氧化碳）",
+      "C:1,H:4": "CH₄（甲烷）",
+      "H:2,O:2": "H₂O₂（雙氧水）",
+      "Cl:1,Na:1": "NaCl（氯化鈉）",
+      "Cl:1,H:1": "HCl（氯化氫）",
+      "C:1,O:1": "CO（一氧化碳）",
+      "Cl:2": "Cl₂（氯氣）"
+    };
+
+    let currentIdx = 0;
+    let currentStage = 0;
+    let added = [];
+    let isMixing = false;
+    let discovered = new Set();
+
+    function renderShelf() {
+      const shelf = document.getElementById("elemShelf");
+      shelf.innerHTML = ELEMENTS.map((el, i) => `
+        <div class="elem-item ${i === currentIdx ? "selected" : ""}">
+          <div>
+            <span class="elem-badge" style="color:${el.color}">${el.sym}</span>
+            <span>${el.name}</span>
+          </div>
+          <span style="font-size:0.78rem; color:#9e92b0;">idx: ${i}</span>
+        </div>
+      `).join("");
+    }
+
+    function renderChips() {
+      const box = document.getElementById("addedChips");
+      const baseTag = STAGES[currentStage]?.hasWaterBase
+        ? `<span class="chip" style="border-color:#38bdf8; color:#7dd3fc;">💧 H₂O 基底</span>` : "";
+      const itemTags = added.map(sym => `<span class="chip">${sym}</span>`).join("");
+      box.innerHTML = baseTag + itemTags;
+    }
+
+    function updateStageUI() {
+      if (currentStage >= STAGES.length) {
+        document.getElementById("stageTitle").textContent = "🎓 恭喜通過全部魔藥學課程！";
+        document.getElementById("stageFormula").textContent = "H₂O → NaCl → H₂CO₃ 全部完成";
+        document.getElementById("stageHint").textContent = "你已掌握所有魔藥調配技巧，可繼續自由實驗各種化合物！";
+        return;
+      }
+      const st = STAGES[currentStage];
+      document.getElementById("stageTitle").textContent = st.title;
+      document.getElementById("stageFormula").textContent = st.formula;
+      document.getElementById("stageHint").textContent = st.hint;
+      [0, 1, 2].forEach(i => {
+        const pill = document.getElementById("pill" + (i + 1));
+        pill.className = "stage-pill" + (i < currentStage ? " done" : i === currentStage ? " active" : "");
+      });
+      renderChips();
+    }
+
+    function prevElement() {
+      currentIdx = (currentIdx + 4) % 5;
+      renderShelf();
+    }
+
+    function nextElement() {
+      currentIdx = (currentIdx + 1) % 5;
+      renderShelf();
+    }
+
+    function addCurrentElement() {
+      if (isMixing) return;
+      const el = ELEMENTS[currentIdx];
+      added.push(el.sym);
+      renderChips();
+      document.getElementById("statusBanner").innerHTML = `已投入元素 <b style="color:${el.color}">${el.sym}</b>，準備好後請搖晃 Webbit #2 混合！`;
+    }
+
+    function clearCauldron() {
+      if (isMixing) return;
+      added = [];
+      renderChips();
+      document.getElementById("statusBanner").textContent = "坩堝已清空，請重新選擇並投入元素。";
+    }
+
+    function countMap(arr) {
+      const m = {};
+      arr.forEach(x => m[x] = (m[x] || 0) + 1);
+      return m;
+    }
+
+    function isSameMap(a, b) {
+      const ka = Object.keys(a), kb = Object.keys(b);
+      if (ka.length !== kb.length) return false;
+      return ka.every(k => a[k] === b[k]);
+    }
+
+    function shakeMix() {
+      if (isMixing) return;
+      if (added.length === 0) {
+        document.getElementById("statusBanner").textContent = "坩堝裡還沒有加入新元素喔！請先按 A+B 加入元素。";
+        return;
+      }
+      isMixing = true;
+      const wrap = document.getElementById("cauldronWrap");
+      const ring = document.getElementById("magicRing");
+      wrap.classList.add("shaking");
+      ring.classList.add("active");
+      document.getElementById("statusBanner").textContent = "✨ 魔法陣啟動中，正在融合元素...";
+
+      setTimeout(() => {
+        wrap.classList.remove("shaking");
+        ring.classList.remove("active");
+        isMixing = false;
+
+        const counts = countMap(added);
+        const st = STAGES[currentStage];
+
+        if (st && isSameMap(counts, st.need)) {
+          document.getElementById("potionLiquid").style.background = st.liquidColor;
+          document.getElementById("potionLiquid").style.boxShadow = `0 0 24px ${st.liquidColor}`;
+          document.getElementById("statusBanner").innerHTML = `🎉 調配成功！合成了 <b>${st.resultName}</b>！`;
+          added = [];
+          currentStage++;
+          updateStageUI();
+          return;
+        }
+
+        const key = Object.keys(counts).sort().map(k => `${k}:${counts[k]}`).join(",");
+        if (!st?.hasWaterBase && SIDE_RECIPES[key]) {
+          const found = SIDE_RECIPES[key];
+          discovered.add(found);
+          document.getElementById("codexList").innerHTML = Array.from(discovered).map(x => `• ${x}`).join("<br>");
+          document.getElementById("statusBanner").innerHTML = `🧪 產生了副產物 <b>${found}</b>（已收錄至課堂發現記錄），但不是本關目標配方喔！`;
+          added = [];
+          renderChips();
+          return;
+        }
+
+        // 配方錯誤爆炸效果
+        const flash = document.getElementById("flashOverlay");
+        flash.classList.add("boom");
+        setTimeout(() => flash.classList.remove("boom"), 380);
+        document.getElementById("statusBanner").innerHTML = `💥 <b>轟隆！配方比例不對發生小爆炸！</b> 坩堝已清空，請再試一次。`;
+        added = [];
+        renderChips();
+      }, 1300);
+    }
+
+    // Web Serial API 連線兩塊 Webbit
+    async function connectWebbit(boardNum) {
+      if (!("serial" in navigator)) {
+        alert("請使用桌面版 Chrome 或 Edge 瀏覽器以支援 USB 序列埠連線。");
+        return;
+      }
+      try {
+        const port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200 });
+        document.getElementById(`wb${boardNum}Status`).innerHTML = `<span style="color:#4ade80;">● 已透過 USB 連線</span>`;
+        const decoder = new TextDecoderStream();
+        port.readable.pipeTo(decoder.writable);
+        const reader = decoder.readable.getReader();
+        let buffer = "";
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += value;
+          const lines = buffer.split(/\r?\n/);
+          buffer = lines.pop();
+          for (const raw of lines) {
+            const cmd = raw.trim().toUpperCase();
+            if (cmd === "PREV") prevElement();
+            else if (cmd === "NEXT") nextElement();
+            else if (cmd === "ADD") addCurrentElement();
+            else if (cmd === "SHAKE") shakeMix();
+          }
+        }
+      } catch (err) {
+        console.warn("序列埠連線取消或中斷：", err);
+      }
+    }
+
+    document.getElementById("btnConn1").addEventListener("click", () => connectWebbit(1));
+    document.getElementById("btnConn2").addEventListener("click", () => connectWebbit(2));
+    document.getElementById("cauldronWrap").addEventListener("click", shakeMix);
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") prevElement();
+      else if (e.key === "ArrowRight") nextElement();
+      else if (e.key === "Enter") addCurrentElement();
+      else if (e.code === "Space") { e.preventDefault(); shakeMix(); }
+    });
+
+    renderShelf();
+    updateStageUI();
+  </script>
+</body>
+</html>
