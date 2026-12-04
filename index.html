@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>霍格華茲魔藥學實驗室 · Wi-Fi 無線互動版</title>
+  <title>霍格華茲魔藥學實驗室 · 動畫特效完整版</title>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <style>
     :root {
@@ -30,9 +30,7 @@
       background: radial-gradient(circle at 50% 40%, #241740 0%, #07050c 90%);
       transition: opacity 0.9s ease, visibility 0.9s ease;
     }
-    .intro-overlay.hidden {
-      opacity: 0; visibility: hidden; pointer-events: none;
-    }
+    .intro-overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
     .door {
       position: absolute; top: 0; width: 50vw; height: 100vh;
       background: linear-gradient(180deg, #1b1429 0%, #0f0b18 50%, #161022 100%);
@@ -41,23 +39,15 @@
       transition: transform 1.4s cubic-bezier(0.25, 0.9, 0.3, 1);
       display: flex; align-items: center;
     }
-    .door-left {
-      left: 0; transform-origin: left center; justify-content: flex-end;
-      border-right: 2px solid var(--gold);
-    }
-    .door-right {
-      right: 0; transform-origin: right center; justify-content: flex-start;
-      border-left: 2px solid var(--gold);
-    }
+    .door-left { left: 0; transform-origin: left center; justify-content: flex-end; border-right: 2px solid var(--gold); }
+    .door-right { right: 0; transform-origin: right center; justify-content: flex-start; border-left: 2px solid var(--gold); }
     .intro-overlay.opening .door-left { transform: rotateY(-112deg); }
     .intro-overlay.opening .door-right { transform: rotateY(112deg); }
-
     .door-ring {
       width: 54px; height: 54px; border-radius: 50%;
       border: 4px solid var(--gold); margin: 0 28px;
       box-shadow: 0 0 18px rgba(229, 184, 75, 0.5);
     }
-
     .intro-center {
       position: relative; z-index: 210; text-align: center;
       padding: 36px 48px; border-radius: 24px;
@@ -66,25 +56,15 @@
       box-shadow: 0 20px 60px rgba(0,0,0,0.85), 0 0 40px rgba(229,184,75,0.2);
       transition: opacity 0.6s ease, transform 0.6s ease;
     }
-    .intro-overlay.opening .intro-center {
-      opacity: 0; transform: scale(0.9) translateY(-12px);
-    }
+    .intro-overlay.opening .intro-center { opacity: 0; transform: scale(0.9) translateY(-12px); }
     .crest {
       font-size: 3.4rem; margin-bottom: 10px;
       animation: floatCrest 3s ease-in-out infinite;
       filter: drop-shadow(0 0 16px rgba(229,184,75,0.65));
     }
-    @keyframes floatCrest {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-8px); }
-    }
-    .intro-title {
-      font-size: 2.1rem; font-weight: 900; color: var(--gold-light);
-      letter-spacing: 4px; margin-bottom: 8px;
-    }
-    .intro-sub {
-      font-size: 1rem; color: #cbbfe0; letter-spacing: 1.5px; margin-bottom: 24px;
-    }
+    @keyframes floatCrest { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    .intro-title { font-size: 2.1rem; font-weight: 900; color: var(--gold-light); letter-spacing: 4px; margin-bottom: 8px; }
+    .intro-sub { font-size: 1rem; color: #cbbfe0; letter-spacing: 1.5px; margin-bottom: 24px; }
     .enter-btn {
       font-size: 1.1rem; padding: 12px 30px; border-radius: 999px;
       background: linear-gradient(135deg, #b8862d, #e5b84b, #b8862d);
@@ -93,26 +73,31 @@
       transition: transform 0.18s, box-shadow 0.2s;
     }
     .enter-btn:hover { transform: scale(1.05); box-shadow: 0 0 36px rgba(253, 224, 141, 0.9); }
-
-    .candles {
-      position: absolute; inset: 0; pointer-events: none; overflow: hidden;
-    }
+    .candles { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
     .candle {
       position: absolute; font-size: 1.5rem; opacity: 0.85;
       animation: candleFloat 4s ease-in-out infinite alternate;
       filter: drop-shadow(0 0 10px #fbbf24);
     }
-    @keyframes candleFloat {
-      from { transform: translateY(0px); }
-      to { transform: translateY(-18px); }
-    }
+    @keyframes candleFloat { from { transform: translateY(0px); } to { transform: translateY(-18px); } }
 
-    /* ================= 2. 主教室版面 ================= */
+    /* ================= 2. 主教室版面與畫面震動 ================= */
     .app {
       width: 100%; height: 100%; display: grid;
       grid-template-rows: 60px 1fr 148px;
       padding: 12px 20px; gap: 10px;
+      position: relative;
     }
+    .app.screen-shake {
+      animation: screenShake 0.55s cubic-bezier(.36,.07,.19,.97) both;
+    }
+    @keyframes screenShake {
+      10%, 90% { transform: translate3d(-6px, 3px, 0) rotate(-0.6deg); }
+      20%, 80% { transform: translate3d(8px, -4px, 0) rotate(0.8deg); }
+      30%, 50%, 70% { transform: translate3d(-10px, 5px, 0) rotate(-1deg); }
+      40%, 60% { transform: translate3d(10px, -3px, 0) rotate(1deg); }
+    }
+
     header {
       display: flex; align-items: center; justify-content: space-between;
       border-bottom: 1px solid var(--border); padding-bottom: 8px;
@@ -138,7 +123,7 @@
     }
     .mqtt-input {
       background: rgba(255,255,255,0.08); border: 1px solid rgba(229,184,75,0.4);
-      color: #fff; padding: 4px 8px; border-radius: 6px; width: 175px;
+      color: #fff; padding: 4px 8px; border-radius: 6px; width: 170px;
       font-family: monospace; font-size: 0.8rem; user-select: text;
     }
     .btn {
@@ -175,26 +160,122 @@
     }
     .elem-badge { font-size: 1.25rem; font-weight: 900; width: 42px; }
 
+    /* ================= 3. 魔法坩堝與雙層魔法陣 ================= */
     .cauldron-zone {
       position: relative; height: 100%; display: flex; flex-direction: column;
       align-items: center; justify-content: center;
     }
     .cauldron-wrap {
-      position: relative; width: 230px; height: 190px; display: flex;
+      position: relative; width: 240px; height: 195px; display: flex;
       align-items: center; justify-content: center; cursor: pointer;
     }
-    .cauldron-wrap.shaking { animation: shakeCauldron 0.14s infinite; }
+    .cauldron-wrap.shaking { animation: shakeCauldron 0.11s infinite; }
     @keyframes shakeCauldron {
-      0%, 100% { transform: translate(0, 0) rotate(0deg); }
-      25% { transform: translate(-8px, -3px) rotate(-4deg); }
-      75% { transform: translate(8px, 3px) rotate(4deg); }
+      0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1.03); }
+      25% { transform: translate(-10px, -4px) rotate(-5deg) scale(1.05); }
+      75% { transform: translate(10px, 4px) rotate(5deg) scale(1.05); }
     }
+
+    /* 雙層旋轉魔法陣 */
     .magic-ring {
-      position: absolute; width: 250px; height: 250px; border-radius: 50%;
-      border: 2px dashed rgba(229,184,75,0.55); opacity: 0; pointer-events: none;
+      position: absolute; width: 265px; height: 265px; border-radius: 50%;
+      border: 2px dashed rgba(229,184,75,0.85);
+      box-shadow: 0 0 28px rgba(229,184,75,0.45), inset 0 0 20px rgba(229,184,75,0.25);
+      opacity: 0; pointer-events: none; transition: opacity 0.25s;
     }
-    .magic-ring.active { opacity: 1; animation: spinRing 1.4s linear infinite; }
+    .magic-ring-inner {
+      position: absolute; width: 215px; height: 215px; border-radius: 50%;
+      border: 2px dotted rgba(56, 189, 248, 0.85);
+      opacity: 0; pointer-events: none; transition: opacity 0.25s;
+    }
+    .magic-ring.active { opacity: 1; animation: spinRing 1.2s linear infinite; }
+    .magic-ring-inner.active { opacity: 1; animation: spinRingRev 0.9s linear infinite; }
     @keyframes spinRing { to { transform: rotate(360deg); } }
+    @keyframes spinRingRev { to { transform: rotate(-360deg); } }
+
+    /* 合成成功沖天光柱 */
+    .light-beam {
+      position: absolute; bottom: 55px; width: 140px; height: 320px;
+      background: linear-gradient(to top, rgba(253,224,141,0.85), rgba(56,189,248,0.25), transparent);
+      filter: blur(8px); pointer-events: none; opacity: 0;
+      transform: scaleY(0.1); transform-origin: bottom center;
+    }
+    .light-beam.shoot {
+      animation: shootBeam 1.25s ease-out forwards;
+    }
+    @keyframes shootBeam {
+      0% { opacity: 0; transform: scaleY(0.1) scaleX(0.6); }
+      25% { opacity: 1; transform: scaleY(1.1) scaleX(1.15); }
+      100% { opacity: 0; transform: scaleY(1.3) scaleX(0.4); }
+    }
+
+    /* 調配出藥水的浮現水晶瓶卡片 */
+    .potion-reveal-card {
+      position: absolute; top: -15px; z-index: 50;
+      padding: 12px 22px; border-radius: 18px;
+      background: rgba(18, 13, 32, 0.94);
+      border: 2px solid var(--gold-light);
+      box-shadow: 0 0 35px rgba(253, 224, 141, 0.75);
+      text-align: center; pointer-events: none;
+      opacity: 0; transform: translateY(30px) scale(0.5);
+    }
+    .potion-reveal-card.show {
+      animation: revealPotion 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes revealPotion {
+      0% { opacity: 0; transform: translateY(35px) scale(0.4); }
+      18% { opacity: 1; transform: translateY(-28px) scale(1.08); }
+      78% { opacity: 1; transform: translateY(-34px) scale(1); }
+      100% { opacity: 0; transform: translateY(-55px) scale(0.9); }
+    }
+
+    /* 爆炸衝擊波與警告牌 */
+    .shockwave {
+      position: absolute; width: 40px; height: 40px; border-radius: 50%;
+      border: 6px solid rgba(255, 140, 40, 0.95);
+      box-shadow: 0 0 30px #ff4500;
+      pointer-events: none; opacity: 0;
+    }
+    .shockwave.expand {
+      animation: shockwaveAnim 0.75s ease-out forwards;
+    }
+    @keyframes shockwaveAnim {
+      0% { opacity: 1; transform: scale(0.5); border-width: 10px; }
+      100% { opacity: 0; transform: scale(7.5); border-width: 1px; }
+    }
+
+    .boom-badge {
+      position: absolute; top: 5px; z-index: 60;
+      padding: 10px 22px; border-radius: 14px;
+      background: linear-gradient(135deg, #991b1b, #450a0a);
+      border: 2px solid #f87171; color: #fecaca;
+      font-weight: 900; font-size: 1.15rem; letter-spacing: 1px;
+      box-shadow: 0 0 30px rgba(239, 68, 68, 0.85);
+      pointer-events: none; opacity: 0;
+    }
+    .boom-badge.show {
+      animation: boomPop 1.8s ease-out forwards;
+    }
+    @keyframes boomPop {
+      0% { opacity: 0; transform: scale(0.3) rotate(-8deg); }
+      15% { opacity: 1; transform: scale(1.15) rotate(4deg); }
+      30% { transform: scale(0.98) rotate(-2deg); }
+      80% { opacity: 1; transform: scale(1) rotate(0deg); }
+      100% { opacity: 0; transform: translateY(-15px) scale(0.9); }
+    }
+
+    /* 動態粒子層 */
+    .fx-layer {
+      position: absolute; inset: 0; pointer-events: none; overflow: visible; z-index: 45;
+    }
+    .particle {
+      position: absolute; left: 50%; top: 45%; border-radius: 50%;
+      animation: particleFly var(--dur, 0.9s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes particleFly {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(var(--sc, 0.2)); }
+    }
 
     .cauldron-body {
       width: 190px; height: 145px; background: radial-gradient(circle at 35% 30%, #3b354a, #14111c 75%);
@@ -237,7 +318,7 @@
     .wb-controls { display: flex; gap: 8px; }
     .flash-overlay {
       position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 99;
-      background: radial-gradient(circle, rgba(255,100,30,0.85), rgba(180,20,20,0.9));
+      background: radial-gradient(circle, rgba(255,120,30,0.9), rgba(180,20,20,0.92));
       transition: opacity 0.35s;
     }
     .flash-overlay.boom { opacity: 1; }
@@ -264,7 +345,7 @@
 
   <div class="flash-overlay" id="flashOverlay"></div>
 
-  <div class="app">
+  <div class="app" id="appRoot">
     <header>
       <div class="title">⚗️ 霍格華茲魔藥學實驗室</div>
       <div class="stage-bar">
@@ -292,14 +373,31 @@
       </section>
 
       <section class="cauldron-zone">
+        <div class="fx-layer" id="fxLayer"></div>
+
+        <!-- 藥水誕生浮現卡片 -->
+        <div class="potion-reveal-card" id="potionRevealCard">
+          <div style="font-size:2.4rem;" id="revealIcon">🧪</div>
+          <div style="font-size:1.15rem; font-weight:900; color:var(--gold-light);" id="revealTitle">H₂O</div>
+          <div style="font-size:0.82rem; color:#e2d8f0;" id="revealSub">純淨魔藥基底水</div>
+        </div>
+
+        <!-- 爆炸警告牌 -->
+        <div class="boom-badge" id="boomBadge">💥 轟隆！配方比例錯誤！</div>
+
         <div class="cauldron-wrap" id="cauldronWrap" title="點擊或搖晃 Webbit #2 混合">
+          <div class="light-beam" id="lightBeam"></div>
+          <div class="shockwave" id="shockwave1"></div>
+          <div class="shockwave" id="shockwave2"></div>
           <div class="magic-ring" id="magicRing"></div>
+          <div class="magic-ring-inner" id="magicRingInner"></div>
           <div class="cauldron-body">
             <div class="cauldron-rim"></div>
             <div class="potion-liquid" id="potionLiquid"></div>
             <span style="font-size:2rem;">🔥</span>
           </div>
         </div>
+
         <div class="added-chips" id="addedChips"></div>
         <div class="status-banner" id="statusBanner">歡迎來到魔藥學教室！請先調配第一關配方：<b>H + H + O = H₂O</b></div>
         <div style="margin-top:8px; display:flex; gap:8px;">
@@ -351,7 +449,7 @@
   </div>
 
   <script>
-    // 簡易 Web Audio 魔法音效合成器
+    // Web Audio 魔法與爆炸音效合成器
     function playMagicSound(type) {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -367,38 +465,142 @@
             osc.connect(gain); gain.connect(ctx.destination);
             osc.start(now + idx * 0.11); osc.stop(now + idx * 0.11 + 0.95);
           });
+        } else if (type === "mix") {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(660, now + 1.2);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 1.28);
         } else if (type === "success") {
-          [523.3, 659.3, 784.0, 1046.5].forEach((freq, idx) => {
+          [523.3, 659.3, 784.0, 1046.5, 1318.5].forEach((freq, idx) => {
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
             osc.type = "sine";
-            osc.frequency.setValueAtTime(freq, now + idx * 0.08);
-            gain.gain.setValueAtTime(0.15, now + idx * 0.08);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.5);
+            osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+            gain.gain.setValueAtTime(0.15, now + idx * 0.07);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.6);
             osc.connect(gain); gain.connect(ctx.destination);
-            osc.start(now + idx * 0.08); osc.stop(now + idx * 0.08 + 0.55);
+            osc.start(now + idx * 0.07); osc.stop(now + idx * 0.07 + 0.65);
           });
         } else if (type === "boom") {
+          // 低頻衝擊波 + 雜訊爆炸聲
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = "sawtooth";
-          osc.frequency.setValueAtTime(130, now);
-          osc.frequency.exponentialRampToValueAtTime(32, now + 0.45);
-          gain.gain.setValueAtTime(0.25, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.frequency.setValueAtTime(150, now);
+          osc.frequency.exponentialRampToValueAtTime(28, now + 0.65);
+          gain.gain.setValueAtTime(0.32, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
           osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(now); osc.stop(now + 0.48);
+          osc.start(now); osc.stop(now + 0.68);
         }
       } catch (e) {}
+    }
+
+    // 粒子特效生成器（支援混合氣泡、成功星火、爆炸濃煙）
+    function spawnParticles(mode, color = "#fde08d") {
+      const layer = document.getElementById("fxLayer");
+      const count = mode === "explosion" ? 26 : mode === "success" ? 24 : 14;
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement("div");
+        p.className = "particle";
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        if (mode === "mixing") {
+          const tx = (Math.random() - 0.5) * 140;
+          const ty = -60 - Math.random() * 110;
+          const size = 6 + Math.random() * 8;
+          p.style.width = size + "px";
+          p.style.height = size + "px";
+          p.style.background = i % 2 === 0 ? "#fde08d" : "#38bdf8";
+          p.style.boxShadow = "0 0 10px #fde08d";
+          p.style.setProperty("--tx", tx + "px");
+          p.style.setProperty("--ty", ty + "px");
+          p.style.setProperty("--dur", (0.7 + Math.random() * 0.5) + "s");
+        } else if (mode === "success") {
+          const dist = 90 + Math.random() * 130;
+          const tx = Math.cos(angle) * dist;
+          const ty = Math.sin(angle) * dist - 30;
+          const size = 7 + Math.random() * 9;
+          p.style.width = size + "px";
+          p.style.height = size + "px";
+          p.style.background = i % 2 === 0 ? color : "#fde08d";
+          p.style.boxShadow = `0 0 14px ${color}`;
+          p.style.setProperty("--tx", tx + "px");
+          p.style.setProperty("--ty", ty + "px");
+          p.style.setProperty("--dur", (0.85 + Math.random() * 0.45) + "s");
+        } else if (mode === "explosion") {
+          const dist = 70 + Math.random() * 170;
+          const tx = Math.cos(angle) * dist;
+          const ty = Math.sin(angle) * dist - 20;
+          const isSmoke = i % 2 === 0;
+          const size = isSmoke ? (26 + Math.random() * 28) : (8 + Math.random() * 10);
+          p.style.width = size + "px";
+          p.style.height = size + "px";
+          p.style.background = isSmoke ? "rgba(45, 25, 65, 0.88)" : "#fb923c";
+          p.style.boxShadow = isSmoke ? "0 0 16px rgba(0,0,0,0.8)" : "0 0 16px #ef4444";
+          p.style.setProperty("--tx", tx + "px");
+          p.style.setProperty("--ty", ty + "px");
+          p.style.setProperty("--sc", isSmoke ? "1.6" : "0.2");
+          p.style.setProperty("--dur", (0.75 + Math.random() * 0.5) + "s");
+        }
+        layer.appendChild(p);
+        setTimeout(() => p.remove(), 1400);
+      }
+    }
+
+    function triggerPotionSuccessFX(icon, formula, subtitle, color) {
+      playMagicSound("success");
+      spawnParticles("success", color);
+      const beam = document.getElementById("lightBeam");
+      beam.classList.remove("shoot");
+      void beam.offsetWidth;
+      beam.classList.add("shoot");
+
+      const card = document.getElementById("potionRevealCard");
+      document.getElementById("revealIcon").textContent = icon;
+      document.getElementById("revealTitle").textContent = formula;
+      document.getElementById("revealTitle").style.color = color;
+      document.getElementById("revealSub").textContent = subtitle;
+      card.classList.remove("show");
+      void card.offsetWidth;
+      card.classList.add("show");
+    }
+
+    function triggerExplosionFX() {
+      playMagicSound("boom");
+      spawnParticles("explosion");
+
+      const flash = document.getElementById("flashOverlay");
+      flash.classList.add("boom");
+      setTimeout(() => flash.classList.remove("boom"), 380);
+
+      const app = document.getElementById("appRoot");
+      app.classList.remove("screen-shake");
+      void app.offsetWidth;
+      app.classList.add("screen-shake");
+
+      const sw1 = document.getElementById("shockwave1");
+      const sw2 = document.getElementById("shockwave2");
+      sw1.classList.remove("expand"); sw2.classList.remove("expand");
+      void sw1.offsetWidth;
+      sw1.classList.add("expand");
+      setTimeout(() => sw2.classList.add("expand"), 140);
+
+      const badge = document.getElementById("boomBadge");
+      badge.classList.remove("show");
+      void badge.offsetWidth;
+      badge.classList.add("show");
     }
 
     function enterClassroom() {
       const overlay = document.getElementById("introOverlay");
       playMagicSound("door");
       overlay.classList.add("opening");
-      setTimeout(() => {
-        overlay.classList.add("hidden");
-      }, 1250);
+      setTimeout(() => overlay.classList.add("hidden"), 1250);
     }
 
     function replayIntro() {
@@ -421,7 +623,9 @@
         hint: "加入 2 個 H 與 1 個 O，搖晃 Webbit #2 合成基底水。",
         need: { H: 2, O: 1 },
         hasWaterBase: false,
-        resultName: "H₂O（純淨魔藥基底水）",
+        icon: "💧",
+        shortFormula: "H₂O",
+        resultName: "純淨魔藥基底水",
         liquidColor: "#38bdf8"
       },
       {
@@ -430,7 +634,9 @@
         hint: "坩堝已有 H₂O 基底！再加入 1 個 Na 與 1 個 Cl 搖晃混合。",
         need: { Na: 1, Cl: 1 },
         hasWaterBase: true,
-        resultName: "NaCl（氯化鈉結晶藥劑）",
+        icon: "🧂",
+        shortFormula: "NaCl",
+        resultName: "氯化鈉結晶藥劑",
         liquidColor: "#c084fc"
       },
       {
@@ -439,22 +645,24 @@
         hint: "坩堝已有 H₂O 基底！再加入 1 個 C 與 2 個 O 搖晃混合。",
         need: { C: 1, O: 2 },
         hasWaterBase: true,
-        resultName: "H₂CO₃（碳酸水魔藥）",
+        icon: "🫧",
+        shortFormula: "H₂CO₃",
+        resultName: "氣泡碳酸魔藥",
         liquidColor: "#facc15"
       }
     ];
 
     const SIDE_RECIPES = {
-      "O:2": "O₂（氧氣）",
-      "H:2": "H₂（氫氣）",
-      "O:3": "O₃（臭氧）",
-      "C:1,O:2": "CO₂（二氧化碳）",
-      "C:1,H:4": "CH₄（甲烷）",
-      "H:2,O:2": "H₂O₂（雙氧水）",
-      "Cl:1,Na:1": "NaCl（氯化鈉）",
-      "Cl:1,H:1": "HCl（氯化氫）",
-      "C:1,O:1": "CO（一氧化碳）",
-      "Cl:2": "Cl₂（氯氣）"
+      "O:2":      { icon: "🌬️", formula: "O₂",   name: "氧氣魔霧" },
+      "H:2":      { icon: "🎈", formula: "H₂",   name: "輕飄氫氣" },
+      "O:3":      { icon: "⚡", formula: "O₃",   name: "雷電臭氧" },
+      "C:1,O:2":  { icon: "☁️", formula: "CO₂",  name: "乾冰二氧化碳" },
+      "C:1,H:4":  { icon: "🔥", formula: "CH₄",  name: "沼澤甲烷氣" },
+      "H:2,O:2":  { icon: "✨", formula: "H₂O₂", name: "發泡雙氧水" },
+      "Cl:1,Na:1":{ icon: "💎", formula: "NaCl", name: "無水氯化鈉結晶" },
+      "Cl:1,H:1": { icon: "🧪", formula: "HCl",  name: "強酸氯化氫" },
+      "C:1,O:1":  { icon: "💨", formula: "CO",   name: "一氧化碳" },
+      "Cl:2":     { icon: "☣️", formula: "Cl₂",  name: "黃綠氯氣" }
     };
 
     let currentIdx = 0;
@@ -540,51 +748,60 @@
         return;
       }
       isMixing = true;
+      playMagicSound("mix");
       const wrap = document.getElementById("cauldronWrap");
       const ring = document.getElementById("magicRing");
+      const ringIn = document.getElementById("magicRingInner");
       wrap.classList.add("shaking");
       ring.classList.add("active");
-      document.getElementById("statusBanner").textContent = "✨ 魔法陣啟動中，正在融合元素...";
+      ringIn.classList.add("active");
+      spawnParticles("mixing");
+      const bubbleTimer = setInterval(() => spawnParticles("mixing"), 420);
+
+      document.getElementById("statusBanner").textContent = "✨ 雙層魔法陣啟動中，正在融合元素...";
 
       setTimeout(() => {
+        clearInterval(bubbleTimer);
         wrap.classList.remove("shaking");
         ring.classList.remove("active");
+        ringIn.classList.remove("active");
         isMixing = false;
 
         const counts = countMap(added);
         const st = STAGES[currentStage];
 
+        // 1. 符合當前關卡目標藥水
         if (st && isSameMap(counts, st.need)) {
-          playMagicSound("success");
           document.getElementById("potionLiquid").style.background = st.liquidColor;
-          document.getElementById("potionLiquid").style.boxShadow = `0 0 24px ${st.liquidColor}`;
-          document.getElementById("statusBanner").innerHTML = `🎉 調配成功！合成了 <b>${st.resultName}</b>！`;
+          document.getElementById("potionLiquid").style.boxShadow = `0 0 26px ${st.liquidColor}`;
+          triggerPotionSuccessFX(st.icon, st.shortFormula, st.resultName, st.liquidColor);
+          document.getElementById("statusBanner").innerHTML = `🎉 調配成功！合成了 <b>${st.shortFormula}（${st.resultName}）</b>！`;
           added = [];
           currentStage++;
           updateStageUI();
           return;
         }
 
+        // 2. 符合自由探索的 10 種副產物藥水
         const key = Object.keys(counts).sort().map(k => `${k}:${counts[k]}`).join(",");
         if (!st?.hasWaterBase && SIDE_RECIPES[key]) {
-          playMagicSound("success");
-          const found = SIDE_RECIPES[key];
-          discovered.add(found);
+          const item = SIDE_RECIPES[key];
+          const label = `${item.formula}（${item.name}）`;
+          discovered.add(label);
           document.getElementById("codexList").innerHTML = Array.from(discovered).map(x => `• ${x}`).join("<br>");
-          document.getElementById("statusBanner").innerHTML = `🧪 產生了副產物 <b>${found}</b>，但不是本關目標配方喔！`;
+          triggerPotionSuccessFX(item.icon, item.formula, `副產物：${item.name}`, "#38bdf8");
+          document.getElementById("statusBanner").innerHTML = `🧪 調配出了副產物 <b>${label}</b>！已收錄至課堂發現記錄。`;
           added = [];
           renderChips();
           return;
         }
 
-        playMagicSound("boom");
-        const flash = document.getElementById("flashOverlay");
-        flash.classList.add("boom");
-        setTimeout(() => flash.classList.remove("boom"), 380);
-        document.getElementById("statusBanner").innerHTML = `💥 <b>轟隆！配方比例不對發生小爆炸！</b> 坩堝已清空，請再試一次。`;
+        // 3. 配方錯誤觸發大爆炸動畫
+        triggerExplosionFX();
+        document.getElementById("statusBanner").innerHTML = `💥 <b>轟隆！配方比例不對發生大爆炸！</b> 坩堝已清空，請重新調配。`;
         added = [];
         renderChips();
-      }, 1300);
+      }, 1350);
     }
 
     function handleCommand(raw) {
