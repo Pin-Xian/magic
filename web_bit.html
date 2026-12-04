@@ -1,0 +1,1821 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>霍格華茲魔藥學實驗室 | Hogwarts Potions Alchemy Lab</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Font Awesome 圖示 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <!-- 載入 Google Fonts 繁體中文襯線與奇幻標題字體 -->
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Noto+Serif+TC:wght@500;700;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* 嚴格鎖定 100vh 單一視窗，透過切換頁面呈現完整體驗，無上下捲軸 */
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Noto Serif TC', 'Inter', serif;
+      background: radial-gradient(circle at 50% 35%, #182624 0%, #0d1517 55%, #070a0d 100%);
+      color: #f3e8d2;
+    }
+
+    .font-magic {
+      font-family: 'Cinzel Decorative', 'Noto Serif TC', serif;
+    }
+
+    /* 頁面切換淡入縮放過渡 */
+    .page-view {
+      position: absolute;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.985);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 10;
+    }
+
+    .page-view.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+      z-index: 20;
+    }
+
+    /* 3D 魔法石門開啟過渡 */
+    .door-perspective {
+      perspective: 1400px;
+    }
+    .dungeon-door-left, .dungeon-door-right {
+      transition: transform 1.15s cubic-bezier(0.32, 0.72, 0, 1);
+      transform-style: preserve-3d;
+      backface-visibility: hidden;
+    }
+    .dungeon-door-left {
+      transform-origin: left center;
+    }
+    .dungeon-door-right {
+      transform-origin: right center;
+    }
+    .doors-open .dungeon-door-left {
+      transform: rotateY(-108deg);
+    }
+    .doors-open .dungeon-door-right {
+      transform: rotateY(108deg);
+    }
+    .doors-open .intro-content-fade {
+      opacity: 0;
+      transform: scale(1.08);
+      transition: opacity 0.6s ease, transform 0.8s ease;
+    }
+
+    /* 深翡翠地窖玻璃面板 */
+    .dungeon-panel {
+      background: rgba(16, 26, 27, 0.84);
+      border: 1.5px solid rgba(212, 175, 55, 0.38);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), inset 0 0 18px rgba(212, 175, 55, 0.06);
+      backdrop-filter: blur(8px);
+    }
+
+    /* 羊皮紙質感卡片 */
+    .parchment-box {
+      background: linear-gradient(145deg, #f4e7c5 0%, #e4cf9b 100%);
+      color: #2c1e11;
+      border: 2px solid #8c6239;
+      box-shadow: inset 0 0 20px rgba(139, 90, 43, 0.35), 0 10px 28px rgba(0, 0, 0, 0.65);
+    }
+
+    /* 開場動畫：漂浮魔法蠟燭與光芒 */
+    @keyframes candleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-14px); }
+    }
+    .candle-float {
+      animation: candleFloat 3.6s ease-in-out infinite;
+    }
+
+    @keyframes flickerFlame {
+      0%, 100% { transform: scale(1) rotate(-2deg); opacity: 0.95; }
+      50% { transform: scale(1.15) rotate(2deg); opacity: 1; }
+    }
+    .flame-flicker {
+      animation: flickerFlame 0.9s ease-in-out infinite;
+    }
+
+    @keyframes crestGlow {
+      0%, 100% { box-shadow: 0 0 25px rgba(212, 175, 55, 0.35), inset 0 0 15px rgba(52, 211, 153, 0.25); }
+      50% { box-shadow: 0 0 48px rgba(255, 215, 0, 0.75), inset 0 0 25px rgba(52, 211, 153, 0.45); }
+    }
+    .crest-aura {
+      animation: crestGlow 3.2s ease-in-out infinite;
+    }
+
+    /* 元素藥水瓶選中發光動畫 */
+    .element-active {
+      transform: translateY(-8px) scale(1.08);
+      border-color: #ffd700 !important;
+      box-shadow: 0 0 22px rgba(255, 215, 0, 0.85), inset 0 0 12px rgba(255, 255, 255, 0.45) !important;
+    }
+
+    /* 魔法大釜沸騰氣泡 */
+    @keyframes riseBubble {
+      0% { transform: translateY(0) scale(0.55); opacity: 0; }
+      30% { opacity: 0.9; }
+      100% { transform: translateY(-100px) scale(1.3); opacity: 0; }
+    }
+    .bubble {
+      position: absolute;
+      bottom: 8px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.65);
+      animation: riseBubble linear infinite;
+      pointer-events: none;
+    }
+
+    /* 大釜激烈搖晃動畫 (混合播放階段) */
+    @keyframes cauldronVigorousShake {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      10% { transform: rotate(-10deg) translateX(-6px) scale(1.06); }
+      20% { transform: rotate(10deg) translateX(6px) scale(1.08); }
+      30% { transform: rotate(-12deg) translateY(-4px) scale(1.09); }
+      40% { transform: rotate(12deg) translateY(-4px) scale(1.09); }
+      50% { transform: rotate(-9deg) translateX(-5px) scale(1.07); }
+      60% { transform: rotate(9deg) translateX(5px) scale(1.07); }
+      75% { transform: rotate(-5deg) scale(1.04); }
+      90% { transform: rotate(4deg) scale(1.02); }
+    }
+    .animate-vigorous-cauldron {
+      animation: cauldronVigorousShake 0.48s ease-in-out infinite;
+    }
+
+    /* 全螢幕爆炸震動動畫 */
+    @keyframes viewportExplosionShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      10% { transform: translate(-14px, -10px) rotate(-1.5deg); }
+      20% { transform: translate(16px, 8px) rotate(1.5deg); }
+      30% { transform: translate(-15px, 12px) rotate(-1deg); }
+      40% { transform: translate(14px, -12px) rotate(1deg); }
+      50% { transform: translate(-10px, -6px) rotate(-0.8deg); }
+      65% { transform: translate(8px, 6px) rotate(0.6deg); }
+      80% { transform: translate(-5px, 4px) rotate(-0.3deg); }
+    }
+    .animate-screen-boom {
+      animation: viewportExplosionShake 0.68s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    /* 魔法陣旋轉動畫 */
+    @keyframes spinRuneCW {
+      from { transform: rotate(0deg) scale(0.95); }
+      to { transform: rotate(360deg) scale(1.05); }
+    }
+    @keyframes spinRuneCCW {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    .rune-spin-cw {
+      animation: spinRuneCW 2.4s linear infinite;
+    }
+    .rune-spin-ccw {
+      animation: spinRuneCCW 3.2s linear infinite;
+    }
+
+    /* 爆炸衝擊波與煙霧擴散 */
+    @keyframes shockwaveExpand {
+      0% { transform: scale(0.2); opacity: 1; border-width: 14px; }
+      100% { transform: scale(3.8); opacity: 0; border-width: 1px; }
+    }
+    .shockwave-ring {
+      animation: shockwaveExpand 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes smokeBillow {
+      0% { transform: translate(0, 0) scale(0.4); opacity: 0.95; }
+      60% { opacity: 0.85; }
+      100% { transform: translate(var(--tx), var(--ty)) scale(2.4); opacity: 0; }
+    }
+    .smoke-puff {
+      animation: smokeBillow 1.55s ease-out forwards;
+    }
+
+    /* 聖光光束沖天動畫 */
+    @keyframes victoryBeam {
+      0% { transform: scaleY(0.1) scaleX(0.5); opacity: 0; }
+      30% { opacity: 0.95; }
+      100% { transform: scaleY(1.3) scaleX(1.2); opacity: 0; }
+    }
+    .animate-victory-beam {
+      transform-origin: bottom center;
+      animation: victoryBeam 1.2s ease-out forwards;
+    }
+
+    /* 5x5 LED 矩陣單顆燈珠 */
+    .led-dot {
+      width: 100%;
+      height: 100%;
+      border-radius: 2px;
+      background-color: #241c1c;
+      transition: all 0.1s ease;
+    }
+    .led-dot.on {
+      background-color: #ff3b30;
+      box-shadow: 0 0 6px #ff3b30, 0 0 10px #ff9500;
+    }
+    .led-dot.on-green {
+      background-color: #34c759;
+      box-shadow: 0 0 6px #34c759, 0 0 10px #a3ffac;
+    }
+    .led-dot.on-gold {
+      background-color: #ffcc00;
+      box-shadow: 0 0 6px #ffcc00, 0 0 10px #fff3a1;
+    }
+
+    /* 背景星塵 */
+    @keyframes floatDust {
+      0%, 100% { transform: translateY(0) translateX(0); opacity: 0.25; }
+      50% { transform: translateY(-22px) translateX(10px); opacity: 0.85; }
+    }
+    .magic-dust {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      background: #ffd700;
+      border-radius: 50%;
+      box-shadow: 0 0 8px #ffd700;
+      pointer-events: none;
+      animation: floatDust 4.5s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body id="app-body" class="relative">
+
+  <!-- 全局背景漂浮魔法星塵 -->
+  <div id="dust-container" class="inset-0 absolute pointer-events-none overflow-hidden z-0"></div>
+
+  <!-- 全局特效圖層 (飛行元素光球、爆炸閃光、煙霧粒子、勝利彩帶) -->
+  <div id="fx-overlay-layer" class="inset-0 fixed pointer-events-none overflow-hidden z-50"></div>
+
+  <!-- ========================================================================
+       頁面 1：魔法學院 3D 石門開啟開場動畫 (Page 1: Cinematic Dungeon Entrance)
+       ======================================================================== -->
+  <section id="page-intro" class="page-view active door-perspective items-center justify-center p-4 overflow-hidden">
+    
+    <!-- 3D 雙開古老魔法石門背景 -->
+    <div class="absolute inset-0 flex pointer-events-none z-0">
+      <div class="dungeon-door-left w-1/2 h-full bg-gradient-to-r from-[#0a0f12] via-[#132220] to-[#1a2e2b] border-r-2 border-amber-500/40 relative flex items-center justify-end pr-6 shadow-[inset_-25px_0_50px_rgba(0,0,0,0.85)]">
+        <div class="w-16 h-16 rounded-full border-2 border-amber-400/50 flex items-center justify-center text-amber-400/60">
+          <i class="fa-solid fa-dragon text-2xl"></i>
+        </div>
+      </div>
+      <div class="dungeon-door-right w-1/2 h-full bg-gradient-to-l from-[#0a0f12] via-[#132220] to-[#1a2e2b] border-l-2 border-amber-500/40 relative flex items-center justify-start pl-6 shadow-[inset_25px_0_50px_rgba(0,0,0,0.85)]">
+        <div class="w-16 h-16 rounded-full border-2 border-amber-400/50 flex items-center justify-center text-amber-400/60">
+          <i class="fa-solid fa-phoenix-framework text-2xl"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- 漂浮魔法蠟燭裝飾群 -->
+    <div class="intro-content-fade absolute inset-0 pointer-events-none overflow-hidden z-10">
+      <div class="candle-float absolute top-[12%] left-[14%] flex flex-col items-center" style="animation-delay: 0.2s;">
+        <div class="w-2.5 h-4 rounded-full bg-amber-300 blur-[1px] flame-flicker shadow-[0_0_14px_#fbbf24]"></div>
+        <div class="w-2 h-10 bg-amber-100/90 rounded-b"></div>
+      </div>
+      <div class="candle-float absolute top-[18%] right-[16%] flex flex-col items-center" style="animation-delay: 1.1s;">
+        <div class="w-2.5 h-4 rounded-full bg-amber-300 blur-[1px] flame-flicker shadow-[0_0_14px_#fbbf24]"></div>
+        <div class="w-2 h-12 bg-amber-100/90 rounded-b"></div>
+      </div>
+      <div class="candle-float absolute bottom-[20%] left-[20%] flex flex-col items-center" style="animation-delay: 0.7s;">
+        <div class="w-2 h-3.5 rounded-full bg-amber-300 blur-[1px] flame-flicker shadow-[0_0_12px_#fbbf24]"></div>
+        <div class="w-1.5 h-8 bg-amber-100/80 rounded-b"></div>
+      </div>
+      <div class="candle-float absolute bottom-[22%] right-[22%] flex flex-col items-center" style="animation-delay: 1.6s;">
+        <div class="w-2 h-3.5 rounded-full bg-amber-300 blur-[1px] flame-flicker shadow-[0_0_12px_#fbbf24]"></div>
+        <div class="w-1.5 h-9 bg-amber-100/80 rounded-b"></div>
+      </div>
+    </div>
+
+    <!-- 中央學院徽章與入場邀請卡 -->
+    <div class="intro-content-fade max-w-xl w-full flex flex-col items-center text-center z-20 px-4">
+      <div class="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-gradient-to-b from-emerald-900/90 to-gray-950 border-2 border-amber-400 crest-aura flex items-center justify-center mb-5 relative">
+        <i class="fa-solid fa-hat-wizard text-4xl sm:text-5xl text-amber-300 drop-shadow-[0_0_12px_rgba(255,215,0,0.8)]"></i>
+        <span class="absolute -bottom-2 px-3 py-0.5 rounded-full bg-amber-500 text-gray-950 text-[11px] font-black tracking-widest uppercase shadow">
+          HOGWARTS
+        </span>
+      </div>
+
+      <p class="font-magic text-xs sm:text-sm tracking-[0.28em] text-emerald-300/90 uppercase mb-1">
+        Hogwarts School of Witchcraft & Wizardry
+      </p>
+      <h1 class="text-3xl sm:text-5xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-200 drop-shadow-lg mb-3">
+        霍格華茲魔藥學課堂
+      </h1>
+      <p class="text-sm sm:text-base text-amber-100/90 max-w-md leading-relaxed mb-6">
+        地下魔藥學教室的大門即將開啟！準備好你的兩塊 <strong class="text-amber-300">Web:Bit 魔導板</strong>，精準控制元素比例——小心，放錯元素可是會引發大釜爆炸的！
+      </p>
+
+      <button id="btn-enter-door" onclick="enterClassroom()" class="group relative px-8 py-4 rounded-2xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 hover:from-amber-400 hover:to-yellow-300 text-gray-950 font-black text-base sm:text-lg tracking-wider shadow-[0_0_30px_rgba(245,158,11,0.6)] hover:shadow-[0_0_48px_rgba(255,215,0,0.95)] active:scale-95 transition-all cursor-pointer flex items-center gap-3">
+        <i class="fa-solid fa-wand-sparkles text-xl group-hover:rotate-12 transition-transform"></i>
+        <span>推開大門 · 進入魔藥學課堂</span>
+        <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+      </button>
+
+      <div class="mt-5 flex items-center gap-4 text-xs text-emerald-200/80">
+        <span><i class="fa-solid fa-microchip mr-1 text-amber-400"></i>Webbit #1 選擇與投入元素</span>
+        <span>•</span>
+        <span><i class="fa-solid fa-fire-burner mr-1 text-amber-400"></i>Webbit #2 搖晃啟動煉製</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       頁面 2：純粹調配藥水主課堂 (Page 2: Interactive Potions Classroom)
+       ======================================================================== -->
+  <section id="page-classroom" class="page-view justify-between p-2.5 sm:p-4">
+    
+    <!-- 劇院級混合播放狀態指示橫幅 (平時隱藏，搖晃混合動畫播放時浮現) -->
+    <div id="mixing-cinematic-banner" class="fixed top-[12vh] left-1/2 -translate-x-1/2 z-40 pointer-events-none opacity-0 transition-opacity duration-300">
+      <div class="px-6 py-2 rounded-full bg-amber-950/90 border-2 border-amber-400 text-amber-200 font-black text-sm sm:text-base tracking-widest shadow-[0_0_30px_rgba(255,215,0,0.65)] flex items-center gap-2.5">
+        <i class="fa-solid fa-spinner fa-spin text-amber-400"></i>
+        <span id="mixing-status-text">魔法陣啟動中 · 元素高速融合...</span>
+      </div>
+    </div>
+
+    <!-- 頂部極簡導覽列 (高度約 9vh) -->
+    <header class="h-[9vh] min-h-[54px] w-full dungeon-panel rounded-2xl px-3 sm:px-5 flex items-center justify-between shrink-0 z-30">
+      <div class="flex items-center gap-2.5">
+        <button onclick="switchPage('page-intro')" title="返回學院大門" class="w-9 h-9 rounded-xl bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/50 flex items-center justify-center text-amber-300 transition cursor-pointer">
+          <i class="fa-solid fa-hat-wizard"></i>
+        </button>
+        <div>
+          <h2 class="text-sm sm:text-base font-black text-amber-300 leading-tight">魔藥調配實驗台</h2>
+          <p id="header-base-hint" class="text-[11px] text-emerald-300/90">基底狀態：空大釜</p>
+        </div>
+      </div>
+
+      <!-- 中央：三關卡順序進度條 -->
+      <div class="flex items-center gap-1.5 sm:gap-3">
+        <div id="step-badge-1" class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-amber-400 bg-amber-500/25 text-amber-200 text-xs sm:text-sm font-bold transition-all">
+          <span class="w-5 h-5 rounded-full bg-amber-400 text-gray-900 flex items-center justify-center text-xs font-black">1</span>
+          <span>H₂O</span>
+          <i id="step-icon-1" class="fa-solid fa-flask text-amber-300 text-xs"></i>
+        </div>
+        <i class="fa-solid fa-chevron-right text-amber-500/50 text-xs"></i>
+        <div id="step-badge-2" class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-gray-600 bg-gray-800/60 text-gray-400 text-xs sm:text-sm font-bold transition-all">
+          <span class="w-5 h-5 rounded-full bg-gray-700 text-gray-300 flex items-center justify-center text-xs font-black">2</span>
+          <span>NaCl</span>
+          <i id="step-icon-2" class="fa-solid fa-lock text-gray-500 text-xs"></i>
+        </div>
+        <i class="fa-solid fa-chevron-right text-amber-500/50 text-xs"></i>
+        <div id="step-badge-3" class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-gray-600 bg-gray-800/60 text-gray-400 text-xs sm:text-sm font-bold transition-all">
+          <span class="w-5 h-5 rounded-full bg-gray-700 text-gray-300 flex items-center justify-center text-xs font-black">3</span>
+          <span>H₂CO₃</span>
+          <i id="step-icon-3" class="fa-solid fa-lock text-gray-500 text-xs"></i>
+        </div>
+      </div>
+
+      <!-- 右側：切換至「魔藥圖鑑頁」與「Web:Bit 連線設定」 -->
+      <div class="flex items-center gap-2">
+        <button onclick="switchPage('page-codex')" class="px-3 py-1.5 rounded-xl bg-purple-900/70 hover:bg-purple-800 border border-purple-400/50 text-purple-100 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow">
+          <i class="fa-solid fa-book-journal-whills text-amber-300"></i>
+          <span>魔藥圖鑑</span>
+          <span id="nav-codex-count" class="px-1.5 py-0.2 rounded-full bg-amber-400 text-gray-950 text-[10px] font-black">0/12</span>
+        </button>
+
+        <button onclick="openHardwareModal()" class="px-3 py-1.5 rounded-xl bg-emerald-900/70 hover:bg-emerald-800 border border-emerald-400/50 text-emerald-100 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow">
+          <i class="fa-solid fa-microchip"></i>
+          <span class="hidden md:inline">Web:Bit 設定</span>
+          <span id="serial-status-dot" class="w-2 h-2 rounded-full bg-gray-400"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 中央純淨調配舞台 (高度約 72vh) -->
+    <main class="h-[72vh] w-full max-w-5xl mx-auto flex flex-col items-center justify-between py-2 relative z-20">
+      
+      <!-- 1. 頂部當前關卡配方目標橫幅 -->
+      <div class="parchment-box rounded-2xl px-4 py-2 sm:px-6 sm:py-2.5 w-full max-w-2xl flex items-center justify-between gap-3 shadow-xl z-20">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="quest-level-tag" class="text-[10px] font-black px-2 py-0.5 rounded bg-amber-900 text-amber-100">關卡 1 / 3</span>
+            <h3 id="quest-title" class="text-sm sm:text-base font-black text-amber-950">目標：純淨生命之水 (H₂O)</h3>
+          </div>
+          <p id="quest-desc" class="text-xs text-amber-900/90 mt-0.5">選擇元素加入大釜，完成後搖晃 Webbit #2 播放混合動畫！</p>
+        </div>
+        <div class="text-right shrink-0 bg-amber-950/10 px-3 py-1.5 rounded-xl border border-amber-800/30">
+          <div class="text-[10px] font-bold text-amber-900/75">本關調配公式</div>
+          <div id="quest-formula" class="text-sm sm:text-base font-black text-red-900 tracking-wide">H + H + O = H₂O</div>
+        </div>
+      </div>
+
+      <!-- 2. 中央魔法大釜、魔法陣光環與投入成分顯示 -->
+      <div class="flex-1 w-full flex flex-col items-center justify-center relative my-1">
+        <!-- 大釜內成分氣泡標籤列 -->
+        <div class="flex flex-col items-center mb-2 z-20">
+          <div class="text-xs text-amber-200/90 mb-1 flex items-center gap-2">
+            <span>大釜內成分：</span>
+            <span id="cauldron-formula-preview" class="font-mono font-bold text-amber-300 bg-black/50 px-2.5 py-0.5 rounded-lg border border-amber-500/30">
+              尚未投入材料
+            </span>
+          </div>
+          <div id="cauldron-ingredients-pills" class="flex flex-wrap items-center justify-center gap-1.5 min-h-[28px]">
+            <!-- 動態生成基底與元素徽章 -->
+          </div>
+        </div>
+
+        <!-- 大釜視覺主體 (含動態魔法陣、光束與大釜 SVG) -->
+        <div id="cauldron-visual-wrapper" onclick="wb2ShakeMix()" title="點擊大釜或搖晃 Webbit #2 混合" class="relative flex flex-col items-center justify-center cursor-pointer transition-transform">
+          
+          <!-- 混合動畫專用：旋轉煉金魔法陣光環 -->
+          <div id="arcane-magic-circle" class="absolute w-64 h-64 sm:w-72 sm:h-72 pointer-events-none opacity-0 transition-opacity duration-300 flex items-center justify-center">
+            <svg viewBox="0 0 200 200" class="w-full h-full rune-spin-cw drop-shadow-[0_0_16px_rgba(255,215,0,0.85)]">
+              <circle cx="100" cy="100" r="92" fill="none" stroke="#ffd700" stroke-width="2" stroke-dasharray="10 6" />
+              <circle cx="100" cy="100" r="76" fill="none" stroke="#34d399" stroke-width="1.5" />
+              <polygon points="100,12 176,144 24,144" fill="none" stroke="#ffd700" stroke-width="1.5" opacity="0.85"/>
+              <polygon points="100,188 176,56 24,56" fill="none" stroke="#38bdf8" stroke-width="1.5" opacity="0.85"/>
+            </svg>
+          </div>
+
+          <!-- 勝利聖光光束 (成功調配時從大釜沖天而起) -->
+          <div id="victory-light-beam" class="absolute bottom-8 w-36 h-80 bg-gradient-to-t from-amber-300/80 via-yellow-200/40 to-transparent blur-md pointer-events-none opacity-0"></div>
+
+          <!-- 大釜底部能量光暈 -->
+          <div id="cauldron-glow" class="absolute w-48 h-48 sm:w-56 sm:h-56 rounded-full bg-emerald-500/20 blur-2xl transition-colors duration-500"></div>
+
+          <div id="cauldron-target-center" class="relative w-44 h-36 sm:w-52 sm:h-44 flex flex-col items-center justify-end">
+            <!-- 藥水液面 -->
+            <div id="potion-liquid" class="w-36 sm:w-40 h-11 rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 border-2 border-amber-300/70 shadow-lg relative overflow-hidden z-10 -mb-4 transition-all duration-500">
+              <div id="bubbles-layer" class="inset-0 relative w-full h-full"></div>
+            </div>
+
+            <!-- 精緻大釜 SVG -->
+            <svg viewBox="0 0 200 140" class="w-full h-full drop-shadow-2xl z-20">
+              <defs>
+                <radialGradient id="cauldronMetal" cx="35%" cy="30%" r="70%">
+                  <stop offset="0%" stop-color="#4b5563" />
+                  <stop offset="55%" stop-color="#1f2937" />
+                  <stop offset="100%" stop-color="#0b0f14" />
+                </radialGradient>
+                <linearGradient id="goldTrim" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#b8860b" />
+                  <stop offset="50%" stop-color="#ffd700" />
+                  <stop offset="100%" stop-color="#b8860b" />
+                </linearGradient>
+              </defs>
+              <path d="M 28 45 C 5 45, 5 78, 30 78" fill="none" stroke="url(#goldTrim)" stroke-width="6" stroke-linecap="round"/>
+              <path d="M 172 45 C 195 45, 195 78, 170 78" fill="none" stroke="url(#goldTrim)" stroke-width="6" stroke-linecap="round"/>
+              <path d="M 55 118 L 45 136 L 62 136 L 68 122 Z" fill="#111827" stroke="#8c6239" stroke-width="1.5"/>
+              <path d="M 145 118 L 155 136 L 138 136 L 132 122 Z" fill="#111827" stroke="#8c6239" stroke-width="1.5"/>
+              <path d="M 26 35 C 20 85, 42 126, 100 126 C 158 126, 180 85, 174 35 Z" fill="url(#cauldronMetal)" stroke="#d4af37" stroke-width="2"/>
+              <ellipse cx="100" cy="35" rx="76" ry="12" fill="none" stroke="url(#goldTrim)" stroke-width="5"/>
+              <circle cx="100" cy="82" r="14" fill="rgba(212,175,55,0.15)" stroke="#d4af37" stroke-width="1.5"/>
+              <text x="100" y="87" text-anchor="middle" fill="#ffd700" font-size="14" font-weight="bold" font-family="serif">H</text>
+            </svg>
+
+            <!-- 底部爐火 -->
+            <div class="flex items-center gap-1.5 -mt-1 z-10">
+              <span class="w-3 h-3 rounded-full bg-orange-500 animate-ping"></span>
+              <span class="w-4 h-4 rounded-full bg-amber-400 animate-pulse"></span>
+              <span class="w-3 h-3 rounded-full bg-red-500 animate-ping"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 實驗桌五大元素藥劑瓶 (H, O, C, Na, Cl) -->
+      <div class="w-full max-w-2xl z-20">
+        <div id="element-shelf" class="grid grid-cols-5 gap-2.5 sm:gap-4">
+          <!-- JS 渲染五個元素魔法瓶 -->
+        </div>
+      </div>
+    </main>
+
+    <!-- 底部雙 Web:Bit 控制列 (高度約 15vh) -->
+    <footer class="h-[15vh] min-h-[86px] w-full max-w-5xl mx-auto dungeon-panel rounded-2xl px-3 sm:px-5 py-2 flex items-center justify-between gap-3 shrink-0 z-30">
+      
+      <!-- 左側：Webbit #1 元素選擇器 -->
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <div id="wb1-led-matrix" class="w-12 h-12 sm:w-14 sm:h-14 bg-black p-1 rounded-xl border border-gray-600 grid grid-cols-5 grid-rows-5 gap-0.5 shrink-0"></div>
+        <div class="flex flex-col">
+          <div class="flex items-center gap-1.5">
+            <span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black">Webbit #1</span>
+            <span id="wb1-current-text" class="text-xs sm:text-sm font-black text-amber-300">H (氫)</span>
+          </div>
+          <div class="flex items-center gap-1.5 mt-1.5">
+            <button id="btn-wb1-next" onclick="wb1NextElement()" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 active:scale-95 text-gray-950 text-xs font-black cursor-pointer transition">
+              按鈕A 切換
+            </button>
+            <button id="btn-wb1-add" onclick="wb1AddElement()" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-gray-950 text-xs font-black cursor-pointer transition">
+              按鈕B 加入
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右側：清空重配 & Webbit #2 搖晃混合器 -->
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <button id="btn-clear-cauldron" onclick="clearCauldron()" class="px-3 py-2.5 rounded-xl bg-gray-800 hover:bg-red-900/70 border border-gray-600 hover:border-red-400 text-gray-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+          <i class="fa-solid fa-rotate-left text-red-400"></i>
+          <span class="hidden sm:inline">清空大釜</span>
+        </button>
+
+        <div class="flex items-center gap-2.5 bg-gray-900/90 border border-cyan-500/40 rounded-xl p-1.5 sm:p-2">
+          <div id="wb2-led-matrix" class="w-11 h-11 sm:w-12 sm:h-12 bg-black p-1 rounded-lg border border-gray-600 grid grid-cols-5 grid-rows-5 gap-0.5 shrink-0 hidden sm:grid"></div>
+          <button id="btn-wb2-shake" onclick="wb2ShakeMix()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 hover:from-amber-400 hover:to-yellow-300 active:scale-95 text-gray-950 text-xs sm:text-sm font-black flex items-center gap-2 shadow-lg shadow-amber-500/30 cursor-pointer transition">
+            <i class="fa-solid fa-wand-sparkles text-base"></i>
+            <span>搖晃 Webbit #2 混合</span>
+          </button>
+        </div>
+      </div>
+    </footer>
+  </section>
+
+  <!-- ========================================================================
+       頁面 3：魔藥配方圖鑑專屬頁面 (Page 3: Potion Codex & Combinations)
+       ======================================================================== -->
+  <section id="page-codex" class="page-view justify-between p-3 sm:p-5">
+    <!-- 頂部返回課堂列 -->
+    <header class="h-[9vh] min-h-[54px] w-full max-w-6xl mx-auto dungeon-panel rounded-2xl px-4 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-2.5">
+        <i class="fa-solid fa-book-journal-whills text-xl text-amber-400"></i>
+        <div>
+          <h2 class="text-base sm:text-lg font-black text-amber-300">霍格華茲魔藥反應圖鑑</h2>
+          <p class="text-[11px] text-purple-200/80">記錄主線考核魔藥與五大元素的全部排列組合</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <span id="codex-page-counter" class="text-xs font-bold px-3 py-1 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40">
+          已解鎖 0 / 12
+        </span>
+        <button onclick="switchPage('page-classroom')" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-gray-950 text-xs sm:text-sm font-black flex items-center gap-1.5 shadow cursor-pointer transition">
+          <i class="fa-solid fa-flask"></i>
+          <span>返回調配課堂</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 圖鑑雙區網格內容 (鎖定在 86vh 內無滾動條) -->
+    <main class="h-[86vh] w-full max-w-6xl mx-auto flex flex-col justify-between gap-3 py-2">
+      <!-- 上半部：三大主線考核魔藥 -->
+      <div class="dungeon-panel rounded-2xl p-3 sm:p-4 shrink-0">
+        <h3 class="text-xs sm:text-sm font-black text-amber-300 mb-2 flex items-center gap-2">
+          <i class="fa-solid fa-crown"></i> 三大主線考核魔藥（須依順序 1 → 2 → 3 調配解鎖）
+        </h3>
+        <div id="codex-main-grid" class="grid grid-cols-3 gap-2.5 sm:gap-4">
+          <!-- JS 渲染 H2O, NaCl, H2CO3 -->
+        </div>
+      </div>
+
+      <!-- 下半部：十種元素排列組合化合物 -->
+      <div class="dungeon-panel rounded-2xl p-3 sm:p-4 flex-1 flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs sm:text-sm font-black text-purple-300 flex items-center gap-2">
+            <i class="fa-solid fa-atom"></i> 五大元素排列組合圖鑑（O₂、H₂、O₃、CO₂、CH₄、H₂O₂、NaCl、HCl、CO、Cl₂）
+          </h3>
+          <span class="text-[11px] text-gray-400 hidden sm:inline">在課堂中投入對應元素並搖晃即可解鎖</span>
+        </div>
+        <div id="codex-combo-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3 flex-1">
+          <!-- JS 渲染 10 種組合卡片 -->
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ========================================================================
+       頁面 4：魔藥學結業榮譽典禮頁面 (Page 4: Graduation Celebration)
+       ======================================================================== -->
+  <section id="page-graduation" class="page-view items-center justify-center p-4 bg-[radial-gradient(circle_at_50%_40%,rgba(45,35,16,0.85)_0%,rgba(9,11,15,0.97)_80%)]">
+    <div class="parchment-box rounded-3xl max-w-xl w-full p-6 sm:p-8 text-center border-4 border-amber-500 shadow-[0_0_50px_rgba(255,215,0,0.4)] relative">
+      <div class="w-20 h-20 mx-auto rounded-full bg-amber-500/25 border-2 border-amber-700 flex items-center justify-center text-amber-900 text-4xl mb-4 shadow-inner">
+        <i class="fa-solid fa-trophy"></i>
+      </div>
+      <p class="font-magic text-xs tracking-widest text-amber-800 uppercase mb-1">Hogwarts Potions Mastery Certificate</p>
+      <h2 class="text-2xl sm:text-3xl font-black text-amber-950 mb-2">魔藥學課程滿分結業！</h2>
+      <p class="text-xs sm:text-sm text-amber-950/90 leading-relaxed mb-5">
+        恭喜你成功駕馭雙塊 <strong>Web:Bit 魔導板</strong>，依序完成了「純淨生命之水 (H₂O)」、「結晶海鹽藥劑 (NaCl)」與「氣泡碳酸魔藥 (H₂CO₃)」三大魔藥煉製！
+      </p>
+
+      <div class="grid grid-cols-3 gap-2 mb-6 text-left">
+        <div class="p-2.5 rounded-xl bg-amber-950/10 border border-amber-800/30">
+          <div class="text-[10px] font-bold text-amber-900">第一階</div>
+          <div class="text-xs font-black text-red-900">H + H + O = H₂O</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-amber-950/10 border border-amber-800/30">
+          <div class="text-[10px] font-bold text-amber-900">第二階</div>
+          <div class="text-xs font-black text-red-900">H₂O+Na+Cl = NaCl</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-amber-950/10 border border-amber-800/30">
+          <div class="text-[10px] font-bold text-amber-900">第三階</div>
+          <div class="text-xs font-black text-red-900">H₂O+C+2O = H₂CO₃</div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+        <button onclick="switchPage('page-codex')" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-purple-900 hover:bg-purple-800 text-amber-100 font-bold text-sm cursor-pointer transition">
+          <i class="fa-solid fa-book-journal-whills mr-1"></i> 查看魔藥圖鑑
+        </button>
+        <button onclick="resetEntireGame()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-amber-900 hover:bg-amber-800 text-amber-100 font-bold text-sm shadow-lg cursor-pointer transition">
+          <i class="fa-solid fa-rotate-right mr-1"></i> 重新開始魔藥課程
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       彈窗 A：混合反應結果彈窗 (Reaction Result Overlay)
+       ======================================================================== -->
+  <div id="reaction-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div id="reaction-modal-card" class="dungeon-panel rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border-2 border-amber-400">
+      <div id="reaction-modal-icon" class="w-16 h-16 mx-auto rounded-full bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center text-3xl text-amber-300 mb-3">
+        <i class="fa-solid fa-flask-vial"></i>
+      </div>
+      <span id="reaction-modal-tag" class="text-[11px] font-black px-3 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">
+        煉製結果
+      </span>
+      <h3 id="reaction-modal-title" class="text-xl font-black text-white mt-2 mb-1">純淨生命之水 (H₂O)</h3>
+      <p id="reaction-modal-formula" class="font-mono text-sm font-bold text-amber-300 mb-3">H + H + O = H₂O</p>
+      <p id="reaction-modal-desc" class="text-xs sm:text-sm text-gray-200 leading-relaxed mb-5">
+        反應說明文字
+      </p>
+      <div id="reaction-modal-actions" class="flex items-center justify-center gap-3">
+        <!-- 動態按鈕 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       彈窗 B：Web:Bit 實體連線設定彈窗
+       ======================================================================== -->
+  <div id="hardware-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="dungeon-panel rounded-2xl max-w-lg w-full p-5 text-gray-100 shadow-2xl border-2 border-amber-400/70">
+      <div class="flex items-center justify-between border-b border-amber-500/30 pb-3 mb-4">
+        <h3 class="text-base sm:text-lg font-bold text-amber-300 flex items-center gap-2">
+          <i class="fa-solid fa-microchip"></i> 雙塊 Web:Bit 開發板 USB 連線設定
+        </h3>
+        <button onclick="closeHardwareModal()" class="text-gray-400 hover:text-white text-lg cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-gray-300 leading-relaxed mb-3">
+        支援透過 <strong>Web Serial API</strong>（鮑率 <code class="text-amber-300">115200</code>）連接兩塊實體 <strong>Web:Bit</strong>，也可直接使用畫面上的模擬按鈕操作。
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+        <div class="bg-gray-900/90 border border-rose-500/40 rounded-xl p-3">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold text-rose-400">Webbit #1（選擇與加入）</span>
+            <span id="port1-badge" class="text-[10px] px-2 py-0.5 rounded bg-gray-800 text-gray-400">未連線</span>
+          </div>
+          <p class="text-[11px] text-gray-400 mb-2">
+            • 切換元素：<code class="text-amber-300">NEXT</code> / <code class="text-amber-300">A</code><br>
+            • 加入大釜：<code class="text-amber-300">ADD</code> / <code class="text-amber-300">B</code>
+          </p>
+          <button onclick="connectSerialBoard(1)" class="w-full py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">
+            <i class="fa-solid fa-plug mr-1"></i>連接 Webbit #1
+          </button>
+        </div>
+
+        <div class="bg-gray-900/90 border border-cyan-500/40 rounded-xl p-3">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold text-cyan-400">Webbit #2（搖晃混合）</span>
+            <span id="port2-badge" class="text-[10px] px-2 py-0.5 rounded bg-gray-800 text-gray-400">未連線</span>
+          </div>
+          <p class="text-[11px] text-gray-400 mb-2">
+            • 搖晃混合：<code class="text-amber-300">SHAKE</code> / <code class="text-amber-300">MIX</code><br>
+            • 清空大釜：<code class="text-amber-300">CLEAR</code>
+          </p>
+          <button onclick="connectSerialBoard(2)" class="w-full py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold cursor-pointer">
+            <i class="fa-solid fa-plug mr-1"></i>連接 Webbit #2
+          </button>
+        </div>
+      </div>
+
+      <div class="flex justify-end">
+        <button onclick="closeHardwareModal()" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-gray-950 text-xs font-black cursor-pointer">
+          完成設定
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 霍格華茲魔藥學實驗室 - 劇院級動畫播放、爆炸特效與雙 Web:Bit 邏輯
+     * ============================================================================
+     */
+
+    // 1. 五大基礎魔法元素 (H, O, C, Na, Cl)
+    const ELEMENTS = [
+      {
+        symbol: 'H',
+        display: 'H',
+        name: '氫元素',
+        orbColor: '#38bdf8',
+        liquidGradient: 'from-sky-400 to-blue-600',
+        led: [1,0,0,0,1, 1,0,0,0,1, 1,1,1,1,1, 1,0,0,0,1, 1,0,0,0,1]
+      },
+      {
+        symbol: 'O',
+        display: 'O',
+        name: '氧元素',
+        orbColor: '#fb7185',
+        liquidGradient: 'from-rose-400 to-red-600',
+        led: [0,1,1,1,0, 1,0,0,0,1, 1,0,0,0,1, 1,0,0,0,1, 0,1,1,1,0]
+      },
+      {
+        symbol: 'C',
+        display: 'C',
+        name: '碳元素',
+        orbColor: '#a78bfa',
+        liquidGradient: 'from-purple-400 to-indigo-700',
+        led: [0,1,1,1,1, 1,0,0,0,0, 1,0,0,0,0, 1,0,0,0,0, 0,1,1,1,1]
+      },
+      {
+        symbol: 'Na',
+        display: 'Na',
+        name: '鈉元素',
+        orbColor: '#fbbf24',
+        liquidGradient: 'from-amber-300 to-orange-600',
+        led: [1,0,0,0,1, 1,1,0,0,1, 1,0,1,0,1, 1,0,0,1,1, 1,0,0,0,1]
+      },
+      {
+        symbol: 'Cl',
+        display: 'Cl',
+        name: '氯元素',
+        orbColor: '#34d399',
+        liquidGradient: 'from-emerald-400 to-teal-700',
+        led: [0,1,1,0,1, 1,0,0,0,1, 1,0,0,0,1, 1,0,0,0,1, 0,1,1,0,1]
+      }
+    ];
+
+    // 2. 三大順序主線關卡
+    const LEVELS = [
+      {
+        level: 1,
+        tag: '關卡 1 / 3',
+        title: '目標：純淨生命之水 (H₂O)',
+        desc: '投入 2 個 H 與 1 個 O，搖晃 Webbit #2 播放混合動畫！',
+        formulaText: 'H + H + O = H₂O',
+        hasWaterBase: false,
+        requiredCounts: { H: 2, O: 1 },
+        resultFormula: 'H₂O',
+        resultName: '純淨生命之水',
+        liquidColor: 'from-cyan-400 via-sky-500 to-blue-600',
+        glowColor: 'rgba(56, 189, 248, 0.55)',
+        victoryMsg: '太棒了！你成功將氫與氧融合為「純淨生命之水 (H₂O)」，它將成為下一關的重要基底！'
+      },
+      {
+        level: 2,
+        tag: '關卡 2 / 3',
+        title: '目標：結晶海鹽藥劑 (NaCl)',
+        desc: '大釜已注入 H₂O 基底！請再投入 Na 與 Cl 各 1 個並搖晃混合。',
+        formulaText: 'H₂O + Na + Cl = NaCl',
+        hasWaterBase: true,
+        requiredCounts: { Na: 1, Cl: 1 },
+        resultFormula: 'NaCl',
+        resultName: '結晶海鹽藥劑',
+        liquidColor: 'from-amber-200 via-emerald-400 to-teal-600',
+        glowColor: 'rgba(52, 211, 153, 0.55)',
+        victoryMsg: '精準無比！鈉與氯在生命之水中完美結合，凝結出「結晶海鹽藥劑 (NaCl)」！'
+      },
+      {
+        level: 3,
+        tag: '關卡 3 / 3',
+        title: '目標：氣泡碳酸魔藥 (H₂CO₃)',
+        desc: '大釜已備妥 H₂O 基底！請投入 1 個 C 與 2 個 O 並搖晃煉製碳酸水！',
+        formulaText: 'H₂O + C + O + O = H₂CO₃',
+        hasWaterBase: true,
+        requiredCounts: { C: 1, O: 2 },
+        resultFormula: 'H₂CO₃',
+        resultName: '氣泡碳酸魔藥',
+        liquidColor: 'from-fuchsia-400 via-purple-500 to-indigo-600',
+        glowColor: 'rgba(192, 132, 252, 0.65)',
+        victoryMsg: '不可思議的魔藥天賦！你成功調配出冒著璀璨氣泡的「氣泡碳酸魔藥 (H₂CO₃)」！'
+      }
+    ];
+
+    // 3. 十種元素排列組合資料庫
+    const COMPOUND_RECIPES = [
+      { id: 'O2', formula: 'O₂', name: '純氧氣泡水', recipeText: 'O + O', counts: { O: 2 }, color: 'from-rose-400 to-pink-600', comment: '大釜冒出助燃的紅寶石氣泡 (O₂)，已收錄進魔藥圖鑑！' },
+      { id: 'H2', formula: 'H₂', name: '漂浮氫氣泡', recipeText: 'H + H', counts: { H: 2 }, color: 'from-sky-300 to-blue-500', comment: '輕飄飄的氫氣 (H₂) 差點把大釜帶飛起來！' },
+      { id: 'O3', formula: 'O₃ (Q₃)', name: '雷電臭氧霧', recipeText: 'O + O + O', counts: { O: 3 }, color: 'from-indigo-400 to-blue-700', comment: '三個氧原子結合成帶著雷電氣息的臭氧 (O₃)！' },
+      { id: 'CO2', formula: 'CO₂', name: '乾冰迷霧劑', recipeText: 'C + O + O', counts: { C: 1, O: 2 }, color: 'from-slate-300 to-slate-600', comment: '大釜湧出濃厚的白色乾冰煙霧 (CO₂)！' },
+      { id: 'CH4', formula: 'CH₄', name: '沼澤鬼火氣', recipeText: 'C + 4H', counts: { C: 1, H: 4 }, color: 'from-amber-400 to-orange-600', comment: '爐火突然竄高，煉出了易燃的沼氣甲烷 (CH₄)！' },
+      { id: 'H2O2', formula: 'H₂O₂', name: '雙氧淨化露', recipeText: '2H + 2O', counts: { H: 2, O: 2 }, color: 'from-teal-300 to-cyan-600', comment: '發出嘶嘶白沫的過氧化氫 (H₂O₂)！' },
+      { id: 'NaCl', formula: 'NaCl', name: '結晶海鹽晶', recipeText: 'Na + Cl', counts: { Na: 1, Cl: 1 }, color: 'from-amber-100 to-yellow-400', comment: '閃耀著白光的氯化鈉結晶 (NaCl)！' },
+      { id: 'HCl', formula: 'HCl', name: '強酸腐蝕液', recipeText: 'H + Cl', counts: { H: 1, Cl: 1 }, color: 'from-lime-400 to-green-700', comment: '大釜冒出酸溜溜的氯化氫氣體 (HCl)！' },
+      { id: 'CO', formula: 'CO', name: '暗影一氧化碳', recipeText: 'C + O', counts: { C: 1, O: 1 }, color: 'from-purple-600 to-gray-800', comment: '氧氣不足產生了一氧化碳 (CO)！' },
+      { id: 'Cl2', formula: 'Cl₂', name: '翡翠毒霧氣', recipeText: 'Cl + Cl', counts: { Cl: 2 }, color: 'from-emerald-500 to-green-800', comment: '兩份氯元素結合釋放出黃綠色氯氣 (Cl₂)！' }
+    ];
+
+    const state = {
+      currentPage: 'page-intro',
+      currentLevel: 1,
+      completedLevels: new Set(),
+      unlockedCombos: new Set(),
+      selectedElementIdx: 0,
+      cauldronItems: [],
+      isAnimatingMix: false // 防止混合動畫播放期間重複觸發
+    };
+
+    // Web Audio 魔法音效與爆炸音效合成器
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playMagicTone(type) {
+      try {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        if (type === 'door') {
+          // 厚重石門開啟 + 魔法豎琴音階
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(95, now);
+          osc.frequency.exponentialRampToValueAtTime(55, now + 0.8);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.85);
+
+          [392.00, 493.88, 587.33, 783.99, 987.77].forEach((f, i) => {
+            const hOsc = audioCtx.createOscillator();
+            const hGain = audioCtx.createGain();
+            hOsc.type = 'sine';
+            hOsc.frequency.setValueAtTime(f, now + 0.15 + i * 0.11);
+            hGain.gain.setValueAtTime(0.12, now + 0.15 + i * 0.11);
+            hGain.gain.exponentialRampToValueAtTime(0.001, now + 0.75 + i * 0.11);
+            hOsc.connect(hGain);
+            hGain.connect(audioCtx.destination);
+            hOsc.start(now + 0.15 + i * 0.11);
+            hOsc.stop(now + 0.75 + i * 0.11);
+          });
+        } else if (type === 'switch') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(540, now);
+          osc.frequency.exponentialRampToValueAtTime(720, now + 0.08);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        } else if (type === 'drop') {
+          // 魔藥水滴落入大釜清脆水聲
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(360, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.22);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.24);
+        } else if (type === 'brewing') {
+          // 魔法陣旋轉與藥水沸騰上升音
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(180, now);
+          osc.frequency.exponentialRampToValueAtTime(620, now + 1.45);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.linearRampToValueAtTime(0.16, now + 1.1);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 1.55);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 1.55);
+        } else if (type === 'success') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          [523.25, 659.25, 783.99, 1046.50, 1318.5].forEach((f, i) => osc.frequency.setValueAtTime(f, now + i * 0.09));
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.65);
+        } else if (type === 'combo') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.exponentialRampToValueAtTime(660, now + 0.32);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.35);
+        } else if (type === 'explosion') {
+          // 白噪音轟隆爆炸聲 + 低頻衝擊波
+          const bufferSize = audioCtx.sampleRate * 0.9;
+          const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const output = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            output[i] = Math.random() * 2 - 1;
+          }
+          const whiteNoise = audioCtx.createBufferSource();
+          whiteNoise.buffer = noiseBuffer;
+
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(950, now);
+          filter.frequency.exponentialRampToValueAtTime(110, now + 0.85);
+
+          const noiseGain = audioCtx.createGain();
+          noiseGain.gain.setValueAtTime(0.45, now);
+          noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.88);
+
+          whiteNoise.connect(filter);
+          filter.connect(noiseGain);
+          noiseGain.connect(audioCtx.destination);
+          whiteNoise.start(now);
+          whiteNoise.stop(now + 0.9);
+
+          // 低音轟鳴
+          const subOsc = audioCtx.createOscillator();
+          const subGain = audioCtx.createGain();
+          subOsc.type = 'sawtooth';
+          subOsc.frequency.setValueAtTime(130, now);
+          subOsc.frequency.exponentialRampToValueAtTime(32, now + 0.7);
+          subGain.gain.setValueAtTime(0.35, now);
+          subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
+          subOsc.connect(subGain);
+          subGain.connect(audioCtx.destination);
+          subOsc.start(now);
+          subOsc.stop(now + 0.75);
+        }
+      } catch (e) {}
+    }
+
+    /**
+     * 頁面切換核心函式
+     */
+    function switchPage(targetPageId) {
+      document.querySelectorAll('.page-view').forEach(sec => {
+        sec.classList.remove('active');
+      });
+      const target = document.getElementById(targetPageId);
+      if (target) {
+        target.classList.add('active');
+        state.currentPage = targetPageId;
+      }
+      if (targetPageId === 'page-codex') {
+        renderCodexPage();
+      }
+    }
+
+    // 開場動畫：3D 雙開石門推開後進入魔藥學課堂
+    function enterClassroom() {
+      const introSec = document.getElementById('page-intro');
+      if (introSec.classList.contains('doors-open')) return;
+
+      playMagicTone('door');
+      introSec.classList.add('doors-open');
+
+      setTimeout(() => {
+        switchPage('page-classroom');
+        setTimeout(() => {
+          introSec.classList.remove('doors-open');
+        }, 700);
+      }, 950);
+    }
+
+    // 初始化實驗室
+    function initLab() {
+      createMagicDust();
+      createCauldronBubbles();
+      initLedMatrices();
+      renderElementShelf();
+      syncLevelUI();
+      updateWb1Display();
+      updateCauldronUI();
+      updateCodexCount();
+    }
+
+    function createMagicDust() {
+      const container = document.getElementById('dust-container');
+      for (let i = 0; i < 26; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'magic-dust';
+        dot.style.left = Math.random() * 100 + 'vw';
+        dot.style.top = Math.random() * 100 + 'vh';
+        dot.style.animationDelay = (Math.random() * 4) + 's';
+        dot.style.animationDuration = (3.5 + Math.random() * 3) + 's';
+        container.appendChild(dot);
+      }
+    }
+
+    function createCauldronBubbles() {
+      const layer = document.getElementById('bubbles-layer');
+      for (let i = 0; i < 14; i++) {
+        const b = document.createElement('div');
+        b.className = 'bubble';
+        const size = 4 + Math.random() * 8;
+        b.style.width = size + 'px';
+        b.style.height = size + 'px';
+        b.style.left = (10 + Math.random() * 80) + '%';
+        b.style.animationDuration = (1.2 + Math.random() * 1.5) + 's';
+        b.style.animationDelay = (Math.random() * 2) + 's';
+        layer.appendChild(b);
+      }
+    }
+
+    function initLedMatrices() {
+      const m1 = document.getElementById('wb1-led-matrix');
+      const m2 = document.getElementById('wb2-led-matrix');
+      m1.innerHTML = '';
+      m2.innerHTML = '';
+      for (let i = 0; i < 25; i++) {
+        const d1 = document.createElement('div');
+        d1.className = 'led-dot';
+        m1.appendChild(d1);
+
+        const d2 = document.createElement('div');
+        d2.className = 'led-dot';
+        m2.appendChild(d2);
+      }
+      setWb2LedPattern([0,0,0,0,0, 0,0,1,0,0, 0,1,1,1,0, 0,0,1,0,0, 0,0,0,0,0], 'on-green');
+    }
+
+    function setWb2LedPattern(pattern, activeClass = 'on-green') {
+      const dots = document.getElementById('wb2-led-matrix').children;
+      if (!dots || dots.length < 25) return;
+      for (let i = 0; i < 25; i++) {
+        dots[i].className = 'led-dot' + (pattern[i] ? ` ${activeClass}` : '');
+      }
+    }
+
+    // 渲染實驗桌五大元素藥水瓶
+    function renderElementShelf() {
+      const shelf = document.getElementById('element-shelf');
+      shelf.innerHTML = '';
+
+      ELEMENTS.forEach((el, idx) => {
+        const card = document.createElement('button');
+        card.id = `el-bottle-${idx}`;
+        card.onclick = () => {
+          if (state.isAnimatingMix) return;
+          state.selectedElementIdx = idx;
+          updateWb1Display();
+          wb1AddElement();
+        };
+        card.className = `rounded-2xl bg-gray-900/85 border-2 border-gray-700 hover:border-amber-400 p-2 sm:p-2.5 flex flex-col items-center justify-between transition-all cursor-pointer shadow-lg`;
+
+        card.innerHTML = `
+          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/50 text-gray-200">${el.name}</span>
+          <div class="my-1.5 w-11 h-12 sm:w-12 sm:h-14 rounded-b-2xl rounded-t-lg bg-gradient-to-b ${el.liquidGradient} border border-white/40 flex items-center justify-center shadow-inner relative">
+            <div class="w-5 h-2 bg-amber-700 -top-2 absolute rounded-t"></div>
+            <span class="text-lg sm:text-xl font-black text-white drop-shadow">${el.display}</span>
+          </div>
+          <span class="text-[10px] text-amber-300 font-bold">+ 投入大釜</span>
+        `;
+        shelf.appendChild(card);
+      });
+    }
+
+    function updateWb1Display() {
+      const currentEl = ELEMENTS[state.selectedElementIdx];
+      const dots = document.getElementById('wb1-led-matrix').children;
+      for (let i = 0; i < 25; i++) {
+        dots[i].className = 'led-dot' + (currentEl.led[i] ? ' on' : '');
+      }
+      document.getElementById('wb1-current-text').textContent = `${currentEl.display} (${currentEl.name.replace('元素', '')})`;
+
+      ELEMENTS.forEach((_, idx) => {
+        const btn = document.getElementById(`el-bottle-${idx}`);
+        if (btn) {
+          btn.classList.toggle('element-active', idx === state.selectedElementIdx);
+        }
+      });
+    }
+
+    // Webbit #1 按鈕 A：切換元素
+    function wb1NextElement() {
+      if (state.isAnimatingMix) return;
+      playMagicTone('switch');
+      state.selectedElementIdx = (state.selectedElementIdx + 1) % ELEMENTS.length;
+      updateWb1Display();
+    }
+
+    /**
+     * 飛行元素光球拋物線動畫：從對應藥瓶飛入大釜並激起水花
+     */
+    function launchElementOrbAnimation(elementObj, bottleIdx) {
+      const fxLayer = document.getElementById('fx-overlay-layer');
+      const bottleEl = document.getElementById(`el-bottle-${bottleIdx}`);
+      const cauldronEl = document.getElementById('potion-liquid');
+      if (!bottleEl || !cauldronEl) return;
+
+      const startRect = bottleEl.getBoundingClientRect();
+      const endRect = cauldronEl.getBoundingClientRect();
+
+      const startX = startRect.left + startRect.width / 2;
+      const startY = startRect.top + startRect.height / 3;
+      const endX = endRect.left + endRect.width / 2;
+      const endY = endRect.top + endRect.height / 2;
+
+      const orb = document.createElement('div');
+      orb.className = 'fixed w-9 h-9 rounded-full flex items-center justify-center font-black text-white text-sm shadow-lg pointer-events-none';
+      orb.style.background = elementObj.orbColor;
+      orb.style.boxShadow = `0 0 20px ${elementObj.orbColor}, 0 0 36px #ffffff`;
+      orb.style.left = `${startX - 18}px`;
+      orb.style.top = `${startY - 18}px`;
+      orb.textContent = elementObj.display;
+      fxLayer.appendChild(orb);
+
+      const midX = (startX + endX) / 2;
+      const midY = Math.min(startY, endY) - 110;
+
+      const anim = orb.animate([
+        { transform: 'translate(0, 0) scale(0.8)', opacity: 1 },
+        { transform: `translate(${midX - startX}px, ${midY - startY}px) scale(1.25)`, opacity: 1, offset: 0.5 },
+        { transform: `translate(${endX - startX}px, ${endY - startY}px) scale(0.4)`, opacity: 0.2 }
+      ], {
+        duration: 420,
+        easing: 'cubic-bezier(0.25, 0.8, 0.4, 1)'
+      });
+
+      anim.onfinish = () => {
+        orb.remove();
+        // 大釜液面水花波紋
+        const splash = document.createElement('div');
+        splash.className = 'fixed rounded-full border-4 pointer-events-none';
+        splash.style.borderColor = elementObj.orbColor;
+        splash.style.left = `${endX - 24}px`;
+        splash.style.top = `${endY - 12}px`;
+        splash.style.width = '48px';
+        splash.style.height = '24px';
+        fxLayer.appendChild(splash);
+
+        splash.animate([
+          { transform: 'scale(0.5)', opacity: 0.95 },
+          { transform: 'scale(2.3)', opacity: 0 }
+        ], { duration: 380, easing: 'ease-out' }).onfinish = () => splash.remove();
+      };
+    }
+
+    // Webbit #1 按鈕 B：加入元素至大釜
+    function wb1AddElement() {
+      if (state.isAnimatingMix) return;
+      if (state.cauldronItems.length >= 8) {
+        showReactionModal('⚠️ 大釜已滿', '目前大釜最多容納 8 份元素', '請先搖晃混合或清空大釜再重新調配！', 'warning', [
+          { label: '清空大釜', action: () => { clearCauldron(); closeReactionModal(); }, primary: true }
+        ]);
+        return;
+      }
+
+      playMagicTone('drop');
+      const idx = state.selectedElementIdx;
+      const el = ELEMENTS[idx];
+      launchElementOrbAnimation(el, idx);
+
+      state.cauldronItems.push(el.symbol);
+      setTimeout(() => {
+        updateCauldronUI();
+        const cauldron = document.getElementById('cauldron-visual-wrapper');
+        cauldron.style.transform = 'scale(1.07)';
+        setTimeout(() => { cauldron.style.transform = 'scale(1)'; }, 150);
+      }, 280);
+    }
+
+    function clearCauldron() {
+      if (state.isAnimatingMix) return;
+      playMagicTone('switch');
+      state.cauldronItems = [];
+      updateCauldronUI();
+    }
+
+    function updateCauldronUI() {
+      const levelObj = LEVELS[state.currentLevel - 1];
+      const pillsContainer = document.getElementById('cauldron-ingredients-pills');
+      const formulaPreview = document.getElementById('cauldron-formula-preview');
+      const liquid = document.getElementById('potion-liquid');
+
+      pillsContainer.innerHTML = '';
+      const formulaParts = [];
+
+      if (levelObj.hasWaterBase) {
+        formulaParts.push('H₂O(基底)');
+        const basePill = document.createElement('span');
+        basePill.className = 'px-2.5 py-0.5 rounded-full bg-sky-500/30 border border-sky-400 text-sky-200 text-xs font-bold flex items-center gap-1';
+        basePill.innerHTML = `<i class="fa-solid fa-droplet text-sky-300 text-[10px]"></i> H₂O 基底`;
+        pillsContainer.appendChild(basePill);
+      }
+
+      state.cauldronItems.forEach((sym, index) => {
+        formulaParts.push(sym);
+        const pill = document.createElement('button');
+        pill.title = '點擊移除此元素';
+        pill.onclick = () => {
+          if (state.isAnimatingMix) return;
+          state.cauldronItems.splice(index, 1);
+          updateCauldronUI();
+        };
+        pill.className = 'px-2.5 py-0.5 rounded-full bg-amber-500/25 hover:bg-red-500/40 border border-amber-400 text-amber-200 text-xs font-black flex items-center gap-1 cursor-pointer transition';
+        pill.innerHTML = `<span>${sym}</span> <span class="text-[9px] opacity-70">×</span>`;
+        pillsContainer.appendChild(pill);
+      });
+
+      if (formulaParts.length === 0) {
+        formulaPreview.textContent = '空大釜（尚未投入）';
+        liquid.className = 'w-36 sm:w-40 h-11 rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 border-2 border-amber-300/70 shadow-lg relative overflow-hidden z-10 -mb-4 transition-all duration-500';
+      } else {
+        formulaPreview.textContent = formulaParts.join(' + ');
+        if (state.cauldronItems.length > 0) {
+          const lastSym = state.cauldronItems[state.cauldronItems.length - 1];
+          const lastEl = ELEMENTS.find(e => e.symbol === lastSym);
+          liquid.className = `w-36 sm:w-40 h-11 rounded-full bg-gradient-to-r ${lastEl.liquidGradient} border-2 border-amber-200 shadow-lg relative overflow-hidden z-10 -mb-4 transition-all duration-500`;
+        } else if (levelObj.hasWaterBase) {
+          liquid.className = 'w-36 sm:w-40 h-11 rounded-full bg-gradient-to-r from-cyan-400 via-sky-500 to-blue-600 border-2 border-sky-200 shadow-lg relative overflow-hidden z-10 -mb-4 transition-all duration-500';
+        }
+      }
+    }
+
+    /**
+     * ==========================================================================
+     * 劇院級混合動畫播放系統 (Cinematic Brewing Playback + Explosion FX)
+     * ==========================================================================
+     */
+    function wb2ShakeMix() {
+      if (state.isAnimatingMix) return;
+
+      const levelObj = LEVELS[state.currentLevel - 1];
+      if (state.cauldronItems.length === 0) {
+        playMagicTone('combo');
+        showReactionModal(
+          '大釜裡還沒有新元素！',
+          `目標公式：${levelObj.formulaText}`,
+          '請先使用 Webbit #1（或點擊實驗桌上的藥瓶）投入對應元素，再搖晃 Webbit #2 播放混合動畫！',
+          'warning',
+          [{ label: '繼續調配', action: () => closeReactionModal(), primary: true }]
+        );
+        return;
+      }
+
+      // 進入混合動畫播放狀態
+      state.isAnimatingMix = true;
+      playMagicTone('brewing');
+
+      const cauldronWrapper = document.getElementById('cauldron-visual-wrapper');
+      const magicCircle = document.getElementById('arcane-magic-circle');
+      const mixingBanner = document.getElementById('mixing-cinematic-banner');
+      const statusText = document.getElementById('mixing-status-text');
+
+      cauldronWrapper.classList.add('animate-vigorous-cauldron');
+      magicCircle.style.opacity = '1';
+      mixingBanner.style.opacity = '1';
+      statusText.textContent = '魔法陣啟動中 · 元素高速融合...';
+
+      // Webbit #2 LED 矩陣旋轉動畫幀
+      const swirlFrames = [
+        [0,1,1,0,0, 0,0,0,1,0, 1,0,1,0,1, 0,1,0,0,0, 0,0,1,1,0],
+        [0,0,1,1,0, 1,0,0,0,0, 0,1,1,1,0, 0,0,0,0,1, 0,1,1,0,0],
+        [1,0,1,0,1, 0,1,1,1,0, 1,1,1,1,1, 0,1,1,1,0, 1,0,1,0,1]
+      ];
+      let frameIdx = 0;
+      const ledTimer = setInterval(() => {
+        setWb2LedPattern(swirlFrames[frameIdx % swirlFrames.length], 'on-gold');
+        frameIdx++;
+        if (frameIdx === 3) {
+          statusText.textContent = '能量共鳴沸騰 · 即將揭曉反應結果！';
+        }
+      }, 320);
+
+      // 1.55 秒劇院級混合播放後，依據成分觸發「成功聖光」、「副產物煙霧」或「大釜爆炸」
+      setTimeout(() => {
+        clearInterval(ledTimer);
+        cauldronWrapper.classList.remove('animate-vigorous-cauldron');
+        magicCircle.style.opacity = '0';
+        mixingBanner.style.opacity = '0';
+
+        evaluateMixtureOutcome();
+      }, 1550);
+    }
+
+    function evaluateMixtureOutcome() {
+      const currentCounts = {};
+      state.cauldronItems.forEach(sym => {
+        currentCounts[sym] = (currentCounts[sym] || 0) + 1;
+      });
+
+      const levelObj = LEVELS[state.currentLevel - 1];
+
+      // 情況 A：符合當前關卡正確配方 -> 聖光衝天成功特效！
+      if (isCountsMatch(currentCounts, levelObj.requiredCounts)) {
+        setWb2LedPattern([0,0,0,0,0, 0,0,0,0,1, 0,0,0,1,0, 1,0,1,0,0, 0,1,0,0,0], 'on-green');
+        triggerSuccessLightBeam(levelObj.glowColor);
+        setTimeout(() => {
+          state.isAnimatingMix = false;
+          setWb2LedPattern([0,0,0,0,0, 0,0,1,0,0, 0,1,1,1,0, 0,0,1,0,0, 0,0,0,0,0], 'on-green');
+          handleLevelSuccess(levelObj);
+        }, 700);
+        return;
+      }
+
+      // 情況 B：符合 10 種元素排列組合副產物 -> 彩色煉金閃光與圖鑑解鎖！
+      const matchedCombo = COMPOUND_RECIPES.find(r => isCountsMatch(currentCounts, r.counts));
+      if (matchedCombo) {
+        playMagicTone('combo');
+        setWb2LedPattern([0,1,0,1,0, 1,1,1,1,1, 1,1,1,1,1, 0,1,1,1,0, 0,0,1,0,0], 'on-gold');
+        triggerChemicalMistFX(matchedCombo.color);
+        state.unlockedCombos.add(matchedCombo.id);
+        updateCodexCount();
+
+        const liquid = document.getElementById('potion-liquid');
+        liquid.className = `w-36 sm:w-40 h-11 rounded-full bg-gradient-to-r ${matchedCombo.color} border-2 border-white shadow-lg relative overflow-hidden z-10 -mb-4 transition-all duration-500`;
+
+        setTimeout(() => {
+          state.isAnimatingMix = false;
+          setWb2LedPattern([0,0,0,0,0, 0,0,1,0,0, 0,1,1,1,0, 0,0,1,0,0, 0,0,0,0,0], 'on-green');
+          showReactionModal(
+            `副產物：【${matchedCombo.name} (${matchedCombo.formula})】`,
+            `元素組合：${matchedCombo.recipeText}`,
+            `${matchedCombo.comment}（已自動收錄至魔藥圖鑑！本關目標為 ${levelObj.formulaText}）`,
+            'combo',
+            [
+              { label: '查看圖鑑', action: () => { closeReactionModal(); switchPage('page-codex'); }, primary: false },
+              { label: '清空並繼續本關', action: () => { clearCauldron(); closeReactionModal(); }, primary: true }
+            ]
+          );
+        }, 650);
+        return;
+      }
+
+      // 情況 C：放錯元素比例 -> 劇烈大釜爆炸動畫 + 全螢幕震動 + 濃煙擴散！
+      setWb2LedPattern([1,0,0,0,1, 0,1,0,1,0, 0,0,1,0,0, 0,1,0,1,0, 1,0,0,0,1], 'on');
+      triggerCauldronExplosionFX();
+
+      const liquid = document.getElementById('potion-liquid');
+      liquid.className = 'w-36 sm:w-40 h-11 rounded-full bg-gradient-to-r from-gray-700 via-red-950 to-black border-2 border-red-500 shadow-lg relative overflow-hidden z-10 -mb-4 transition-all duration-500';
+
+      setTimeout(() => {
+        state.isAnimatingMix = false;
+        setWb2LedPattern([0,0,0,0,0, 0,0,1,0,0, 0,1,1,1,0, 0,0,1,0,0, 0,0,0,0,0], 'on-green');
+        showReactionModal(
+          '💥 轟隆！大釜發生魔藥爆炸！',
+          `本關正確配方：${levelObj.formulaText}`,
+          '石內卜教授皺起了眉頭：「元素比例完全失控！整間地下教室都被炸得黑煙瀰漫了，快清空大釜重新調配！」',
+          'explosion',
+          [{ label: '擦乾臉上的黑灰 · 重新調配', action: () => { clearCauldron(); closeReactionModal(); }, primary: true }]
+        );
+      }, 950);
+    }
+
+    /**
+     * 爆炸視覺特效：全螢幕震動 + 火光閃爍 + 衝擊波 + 18團濃煙向外噴發
+     */
+    function triggerCauldronExplosionFX() {
+      playMagicTone('explosion');
+
+      const appBody = document.getElementById('app-body');
+      appBody.classList.remove('animate-screen-boom');
+      void appBody.offsetWidth;
+      appBody.classList.add('animate-screen-boom');
+
+      const fxLayer = document.getElementById('fx-overlay-layer');
+      const cauldronEl = document.getElementById('cauldron-target-center');
+      const rect = cauldronEl.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+
+      // 1. 全螢幕橘紅爆炸閃光
+      const flash = document.createElement('div');
+      flash.className = 'fixed inset-0 bg-gradient-to-radial from-amber-200 via-orange-600/80 to-red-950/70 pointer-events-none';
+      fxLayer.appendChild(flash);
+      flash.animate([
+        { opacity: 0.95 },
+        { opacity: 0 }
+      ], { duration: 480, easing: 'ease-out' }).onfinish = () => flash.remove();
+
+      // 2. 衝擊波光環
+      const ring = document.createElement('div');
+      ring.className = 'fixed rounded-full border-orange-400 shockwave-ring pointer-events-none';
+      ring.style.left = `${cx - 50}px`;
+      ring.style.top = `${cy - 50}px`;
+      ring.style.width = '100px';
+      ring.style.height = '100px';
+      fxLayer.appendChild(ring);
+      setTimeout(() => ring.remove(), 900);
+
+      // 3. 18 團紫黑濃煙與火星粒子向外噴濺
+      const smokeColors = ['#1f2937', '#3b0764', '#4c1d95', '#111827', '#7c2d12'];
+      for (let i = 0; i < 18; i++) {
+        const puff = document.createElement('div');
+        const size = 48 + Math.random() * 64;
+        const angle = (Math.PI * 2 * i) / 18 + (Math.random() - 0.5) * 0.4;
+        const dist = 120 + Math.random() * 220;
+        const tx = Math.cos(angle) * dist;
+        const ty = Math.sin(angle) * dist - 60;
+
+        puff.className = 'fixed rounded-full blur-md smoke-puff pointer-events-none';
+        puff.style.width = `${size}px`;
+        puff.style.height = `${size}px`;
+        puff.style.left = `${cx - size / 2}px`;
+        puff.style.top = `${cy - size / 2}px`;
+        puff.style.background = smokeColors[i % smokeColors.length];
+        puff.style.setProperty('--tx', `${tx}px`);
+        puff.style.setProperty('--ty', `${ty}px`);
+        fxLayer.appendChild(puff);
+        setTimeout(() => puff.remove(), 1600);
+      }
+    }
+
+    /**
+     * 勝利聖光衝天與金色星芒噴發特效
+     */
+    function triggerSuccessLightBeam(glowColor) {
+      const beam = document.getElementById('victory-light-beam');
+      beam.classList.remove('animate-victory-beam');
+      void beam.offsetWidth;
+      beam.classList.add('animate-victory-beam');
+
+      const fxLayer = document.getElementById('fx-overlay-layer');
+      const cauldronEl = document.getElementById('cauldron-target-center');
+      const rect = cauldronEl.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 3;
+
+      for (let i = 0; i < 22; i++) {
+        const spark = document.createElement('div');
+        spark.className = 'fixed w-2.5 h-2.5 rounded-full bg-amber-300 pointer-events-none';
+        spark.style.boxShadow = `0 0 12px #ffd700, 0 0 20px ${glowColor}`;
+        spark.style.left = `${cx}px`;
+        spark.style.top = `${cy}px`;
+        fxLayer.appendChild(spark);
+
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
+        const dist = 90 + Math.random() * 180;
+        spark.animate([
+          { transform: 'translate(0, 0) scale(1.2)', opacity: 1 },
+          { transform: `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px) scale(0.2)`, opacity: 0 }
+        ], { duration: 750, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }).onfinish = () => spark.remove();
+      }
+    }
+
+    /**
+     * 副產物反應煙霧特效
+     */
+    function triggerChemicalMistFX() {
+      const fxLayer = document.getElementById('fx-overlay-layer');
+      const cauldronEl = document.getElementById('cauldron-target-center');
+      const rect = cauldronEl.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 3;
+
+      for (let i = 0; i < 12; i++) {
+        const mist = document.createElement('div');
+        const size = 36 + Math.random() * 44;
+        mist.className = 'fixed rounded-full bg-cyan-200/55 blur-md pointer-events-none';
+        mist.style.width = `${size}px`;
+        mist.style.height = `${size}px`;
+        mist.style.left = `${cx - size / 2}px`;
+        mist.style.top = `${cy - size / 2}px`;
+        fxLayer.appendChild(mist);
+
+        const dx = (Math.random() - 0.5) * 220;
+        const dy = -80 - Math.random() * 140;
+        mist.animate([
+          { transform: 'translate(0, 0) scale(0.6)', opacity: 0.9 },
+          { transform: `translate(${dx}px, ${dy}px) scale(1.8)`, opacity: 0 }
+        ], { duration: 850, easing: 'ease-out' }).onfinish = () => mist.remove();
+      }
+    }
+
+    function isCountsMatch(actual, target) {
+      const aKeys = Object.keys(actual);
+      const tKeys = Object.keys(target);
+      if (aKeys.length !== tKeys.length) return false;
+      return tKeys.every(k => actual[k] === target[k]);
+    }
+
+    function handleLevelSuccess(levelObj) {
+      playMagicTone('success');
+      state.completedLevels.add(levelObj.level);
+      if (levelObj.level === 2) state.unlockedCombos.add('NaCl');
+      updateCodexCount();
+      syncLevelUI();
+
+      const liquid = document.getElementById('potion-liquid');
+      liquid.className = `w-36 sm:w-40 h-11 rounded-full bg-gradient-to-r ${levelObj.liquidColor} border-2 border-amber-200 shadow-lg relative overflow-hidden z-10 -mb-4 transition-all duration-500`;
+      document.getElementById('cauldron-glow').style.backgroundColor = levelObj.glowColor;
+
+      if (levelObj.level < 3) {
+        showReactionModal(
+          `成功煉製：${levelObj.resultName} (${levelObj.resultFormula})`,
+          levelObj.formulaText,
+          levelObj.victoryMsg,
+          'success',
+          [{
+            label: `進入第 ${levelObj.level + 1} 關實驗 →`,
+            primary: true,
+            action: () => {
+              state.currentLevel = levelObj.level + 1;
+              state.cauldronItems = [];
+              syncLevelUI();
+              updateCauldronUI();
+              closeReactionModal();
+            }
+          }]
+        );
+      } else {
+        showReactionModal(
+          `最終突破：${levelObj.resultName} (${levelObj.resultFormula})`,
+          levelObj.formulaText,
+          levelObj.victoryMsg,
+          'success',
+          [{
+            label: '前往魔藥學結業典禮 🏆',
+            primary: true,
+            action: () => {
+              closeReactionModal();
+              switchPage('page-graduation');
+            }
+          }]
+        );
+      }
+    }
+
+    // 彈出反應結果視窗
+    function showReactionModal(title, formula, desc, type, buttons) {
+      const modal = document.getElementById('reaction-modal');
+      const card = document.getElementById('reaction-modal-card');
+      const icon = document.getElementById('reaction-modal-icon');
+      const tag = document.getElementById('reaction-modal-tag');
+
+      document.getElementById('reaction-modal-title').textContent = title;
+      document.getElementById('reaction-modal-formula').textContent = formula;
+      document.getElementById('reaction-modal-desc').textContent = desc;
+
+      if (type === 'success') {
+        card.className = 'dungeon-panel rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border-2 border-emerald-400';
+        icon.className = 'w-16 h-16 mx-auto rounded-full bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center text-3xl text-emerald-300 mb-3';
+        icon.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i>';
+        tag.textContent = '✨ 魔藥調配成功';
+      } else if (type === 'combo') {
+        card.className = 'dungeon-panel rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border-2 border-cyan-400';
+        icon.className = 'w-16 h-16 mx-auto rounded-full bg-cyan-500/20 border-2 border-cyan-400 flex items-center justify-center text-3xl text-cyan-300 mb-3';
+        icon.innerHTML = '<i class="fa-solid fa-atom"></i>';
+        tag.textContent = '🔮 發現新元素組合';
+      } else if (type === 'explosion') {
+        card.className = 'dungeon-panel rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border-2 border-red-500 bg-red-950/90';
+        icon.className = 'w-16 h-16 mx-auto rounded-full bg-red-500/25 border-2 border-red-400 flex items-center justify-center text-3xl text-red-300 mb-3 animate-bounce';
+        icon.innerHTML = '<i class="fa-solid fa-burst"></i>';
+        tag.textContent = '💥 實驗室爆炸警報';
+      } else {
+        card.className = 'dungeon-panel rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border-2 border-amber-400';
+        icon.className = 'w-16 h-16 mx-auto rounded-full bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center text-3xl text-amber-300 mb-3';
+        icon.innerHTML = '<i class="fa-solid fa-fire-flame-curved"></i>';
+        tag.textContent = '🧪 反應提示';
+      }
+
+      const actionsDiv = document.getElementById('reaction-modal-actions');
+      actionsDiv.innerHTML = '';
+      buttons.forEach(btn => {
+        const b = document.createElement('button');
+        b.textContent = btn.label;
+        b.onclick = btn.action;
+        b.className = btn.primary
+          ? 'px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-gray-950 font-black text-xs sm:text-sm shadow-lg cursor-pointer transition'
+          : 'px-4 py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-200 font-bold text-xs sm:text-sm border border-gray-600 cursor-pointer transition';
+        actionsDiv.appendChild(b);
+      });
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeReactionModal() {
+      const modal = document.getElementById('reaction-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function syncLevelUI() {
+      LEVELS.forEach(lvl => {
+        const badge = document.getElementById(`step-badge-${lvl.level}`);
+        const icon = document.getElementById(`step-icon-${lvl.level}`);
+        const numCircle = badge.querySelector('span');
+
+        if (state.completedLevels.has(lvl.level)) {
+          badge.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-emerald-400 bg-emerald-500/25 text-emerald-200 text-xs sm:text-sm font-bold transition-all';
+          numCircle.className = 'w-5 h-5 rounded-full bg-emerald-400 text-gray-900 flex items-center justify-center text-xs font-black';
+          icon.className = 'fa-solid fa-circle-check text-emerald-300 text-xs';
+        } else if (state.currentLevel === lvl.level) {
+          badge.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-amber-400 bg-amber-500/25 text-amber-200 text-xs sm:text-sm font-bold shadow-md transition-all';
+          numCircle.className = 'w-5 h-5 rounded-full bg-amber-400 text-gray-900 flex items-center justify-center text-xs font-black';
+          icon.className = 'fa-solid fa-flask text-amber-300 text-xs animate-bounce';
+        } else {
+          badge.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-gray-600 bg-gray-800/60 text-gray-400 text-xs sm:text-sm font-bold transition-all';
+          numCircle.className = 'w-5 h-5 rounded-full bg-gray-700 text-gray-300 flex items-center justify-center text-xs font-black';
+          icon.className = 'fa-solid fa-lock text-gray-500 text-xs';
+        }
+      });
+
+      const currentLvlObj = LEVELS[state.currentLevel - 1];
+      document.getElementById('quest-level-tag').textContent = currentLvlObj.tag;
+      document.getElementById('quest-title').textContent = currentLvlObj.title;
+      document.getElementById('quest-desc').textContent = currentLvlObj.desc;
+      document.getElementById('quest-formula').textContent = currentLvlObj.formulaText;
+      document.getElementById('header-base-hint').textContent =
+        currentLvlObj.hasWaterBase ? '基底狀態：H₂O 生命之水已注入' : '基底狀態：空大釜';
+    }
+
+    function updateCodexCount() {
+      const totalUnique = new Set([
+        ...(state.completedLevels.has(1) ? ['H2O'] : []),
+        ...(state.completedLevels.has(2) ? ['NaCl'] : []),
+        ...(state.completedLevels.has(3) ? ['H2CO3'] : []),
+        ...state.unlockedCombos
+      ]);
+      const text = `${totalUnique.size}/12`;
+      document.getElementById('nav-codex-count').textContent = text;
+      document.getElementById('codex-page-counter').textContent = `已解鎖 ${totalUnique.size} / 12`;
+    }
+
+    // 渲染頁面 3：魔藥配方圖鑑頁面
+    function renderCodexPage() {
+      const mainGrid = document.getElementById('codex-main-grid');
+      const comboGrid = document.getElementById('codex-combo-grid');
+      mainGrid.innerHTML = '';
+      comboGrid.innerHTML = '';
+
+      LEVELS.forEach(lvl => {
+        const done = state.completedLevels.has(lvl.level);
+        const card = document.createElement('div');
+        card.className = `p-3 rounded-xl border flex flex-col justify-between ${
+          done
+            ? 'bg-emerald-950/60 border-emerald-400/70 text-emerald-100'
+            : 'bg-gray-900/75 border-gray-700 text-gray-400'
+        }`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-black px-2 py-0.5 rounded ${done ? 'bg-emerald-400 text-gray-950' : 'bg-gray-800 text-gray-400'}">關卡 ${lvl.level}</span>
+            <i class="fa-solid ${done ? 'fa-circle-check text-emerald-400' : 'fa-lock text-gray-600'}"></i>
+          </div>
+          <div class="text-sm sm:text-base font-black ${done ? 'text-amber-200' : 'text-gray-300'}">${lvl.resultName}</div>
+          <div class="font-mono text-xs mt-0.5 text-amber-400/90">${lvl.formulaText}</div>
+        `;
+        mainGrid.appendChild(card);
+      });
+
+      COMPOUND_RECIPES.forEach(comp => {
+        const unlocked = state.unlockedCombos.has(comp.id);
+        const card = document.createElement('div');
+        card.className = `p-2.5 rounded-xl border flex flex-col justify-between ${
+          unlocked
+            ? 'bg-purple-950/50 border-amber-400/75 text-amber-100 shadow'
+            : 'bg-gray-900/65 border-gray-800 text-gray-400'
+        }`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="font-mono font-black text-sm ${unlocked ? 'text-amber-300' : 'text-gray-400'}">${comp.formula}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded ${unlocked ? 'bg-emerald-500/30 text-emerald-300' : 'bg-gray-800 text-gray-500'}">
+              ${unlocked ? '已解鎖' : comp.recipeText}
+            </span>
+          </div>
+          <div class="text-xs font-bold mt-1">${unlocked ? comp.name : '？？？未知配方'}</div>
+        `;
+        comboGrid.appendChild(card);
+      });
+    }
+
+    // 重新開始整個課程
+    function resetEntireGame() {
+      state.currentLevel = 1;
+      state.completedLevels.clear();
+      state.cauldronItems = [];
+      syncLevelUI();
+      updateCauldronUI();
+      updateCodexCount();
+      switchPage('page-intro');
+    }
+
+    /**
+     * Web Serial API 雙塊 Web:Bit 連線設定
+     */
+    function openHardwareModal() {
+      const m = document.getElementById('hardware-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeHardwareModal() {
+      const m = document.getElementById('hardware-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    async function connectSerialBoard(boardNumber) {
+      if (!('serial' in navigator)) {
+        closeHardwareModal();
+        showReactionModal('瀏覽器不支援 USB 序列埠', 'Web Serial API', '請使用桌面版 Chrome 或 Edge 瀏覽器連接實體 Web:Bit，或直接使用畫面上的按鈕操作！', 'warning', [
+          { label: '我知道了', action: () => closeReactionModal(), primary: true }
+        ]);
+        return;
+      }
+
+      try {
+        const port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200 });
+
+        document.getElementById('serial-status-dot').className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+        const badge = document.getElementById(`port${boardNumber}-badge`);
+        if (badge) {
+          badge.textContent = '已連線';
+          badge.className = 'text-[10px] px-2 py-0.5 rounded bg-emerald-500/30 text-emerald-300 font-bold';
+        }
+        readSerialLoop(port);
+      } catch (err) {
+        console.warn('Web Serial 連線取消:', err);
+      }
+    }
+
+    async function readSerialLoop(port) {
+      const textDecoder = new TextDecoderStream();
+      port.readable.pipeTo(textDecoder.writable);
+      const reader = textDecoder.readable.getReader();
+      let buffer = '';
+
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (value) {
+            buffer += value;
+            const lines = buffer.split(/\r?\n/);
+            buffer = lines.pop();
+            lines.forEach(line => handleSerialCommand(line.trim().toUpperCase()));
+          }
+        }
+      } catch (e) {}
+    }
+
+    function handleSerialCommand(cmd) {
+      if (!cmd) return;
+      if (state.currentPage === 'page-intro') {
+        enterClassroom();
+        return;
+      }
+      if (cmd.includes('NEXT') || cmd === 'A' || cmd === 'BTN_A') {
+        wb1NextElement();
+      } else if (cmd.includes('ADD') || cmd === 'B' || cmd === 'BTN_B') {
+        wb1AddElement();
+      } else if (cmd.includes('SHAKE') || cmd.includes('MIX')) {
+        wb2ShakeMix();
+      } else if (cmd.includes('CLEAR')) {
+        clearCauldron();
+      } else if (['H', 'O', 'C', 'NA', 'CL', 'CI'].includes(cmd)) {
+        const normalized = cmd === 'CI' ? 'CL' : cmd;
+        const idx = ELEMENTS.findIndex(e => e.symbol.toUpperCase() === normalized);
+        if (idx !== -1) {
+          state.selectedElementIdx = idx;
+          updateWb1Display();
+          wb1AddElement();
+        }
+      }
+    }
+
+    // 鍵盤快捷鍵支援
+    window.addEventListener('keydown', (e) => {
+      if (state.currentPage === 'page-intro' && (e.code === 'Space' || e.code === 'Enter')) {
+        e.preventDefault();
+        enterClassroom();
+        return;
+      }
+      if (state.currentPage !== 'page-classroom') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        wb2ShakeMix();
+      } else if (e.code === 'ArrowRight') {
+        wb1NextElement();
+      } else if (e.code === 'Enter') {
+        wb1AddElement();
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', initLab);
+  </script>
+</body>
+</html>
