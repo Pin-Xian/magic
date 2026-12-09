@@ -1,1048 +1,612 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>霍格華茲魔藥學實驗室</title>
-  <meta name="description" content="霍格華茲地下教室魔藥學互動實驗室，依序調配三種神祕魔藥。" />
-  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js" defer></script>
-  <style>
-    :root {
-      --bg-dark: #090710;
-      --gold: #e5b84b;
-      --gold-light: #fde08d;
-      --parchment: #f4ebd8;
-      --panel: rgba(20, 16, 34, 0.92);
-      --border: rgba(229, 184, 75, 0.35);
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      width: 100%; min-height: 100dvh;
-      background: radial-gradient(circle at 50% 25%, #1d1433 0%, #090710 85%);
-      color: var(--parchment);
-      font-family: "Noto Serif TC", "Microsoft JhengHei", -apple-system, sans-serif;
-      overflow-x: hidden;
-    }
-    @media (min-width: 961px) {
-      html, body { height: 100dvh; overflow: hidden; }
-    }
-
-    /* 開場 3D 大門動畫 */
-    .intro-overlay {
-      position: fixed; inset: 0; z-index: 200;
-      perspective: 1400px;
-      display: flex; align-items: center; justify-content: center;
-      padding: 16px;
-      background: radial-gradient(circle at 50% 40%, #241740 0%, #07050c 90%);
-      transition: opacity 0.9s ease, visibility 0.9s ease;
-    }
-    .intro-overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
-    .door {
-      position: absolute; top: 0; width: 50vw; height: 100dvh;
-      background: linear-gradient(180deg, #1b1429 0%, #0f0b18 50%, #161022 100%);
-      border: 2px solid rgba(229, 184, 75, 0.35);
-      box-shadow: inset 0 0 60px rgba(0,0,0,0.9);
-      transition: transform 1.4s cubic-bezier(0.25, 0.9, 0.3, 1);
-      display: flex; align-items: center;
-    }
-    .door-left { left: 0; transform-origin: left center; justify-content: flex-end; border-right: 2px solid var(--gold); }
-    .door-right { right: 0; transform-origin: right center; justify-content: flex-start; border-left: 2px solid var(--gold); }
-    .intro-overlay.opening .door-left { transform: rotateY(-112deg); }
-    .intro-overlay.opening .door-right { transform: rotateY(112deg); }
-    .door-ring {
-      width: clamp(32px, 5vw, 54px); height: clamp(32px, 5vw, 54px); border-radius: 50%;
-      border: 3px solid var(--gold); margin: 0 clamp(10px, 3vw, 28px);
-      box-shadow: 0 0 18px rgba(229, 184, 75, 0.5);
-    }
-    .intro-center {
-      position: relative; z-index: 210; text-align: center;
-      width: 100%; max-width: 480px;
-      padding: clamp(28px, 5vw, 40px) clamp(20px, 5vw, 44px);
-      border-radius: 24px;
-      background: rgba(14, 10, 24, 0.92);
-      border: 1px solid rgba(229, 184, 75, 0.5);
-      box-shadow: 0 20px 60px rgba(0,0,0,0.85), 0 0 40px rgba(229,184,75,0.2);
-      transition: opacity 0.6s ease, transform 0.6s ease;
-    }
-    .intro-overlay.opening .intro-center { opacity: 0; transform: scale(0.9) translateY(-12px); }
-    .crest-orb {
-      width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #fde08d, #b8862d 70%, #3b2667);
-      box-shadow: 0 0 28px rgba(229, 184, 75, 0.7);
-      animation: floatCrest 3s ease-in-out infinite;
-    }
-    @keyframes floatCrest { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-    .intro-title {
-      font-size: clamp(1.55rem, 5vw, 2.1rem); font-weight: 900;
-      color: var(--gold-light); letter-spacing: 3px; margin-bottom: 10px;
-    }
-    .intro-sub {
-      font-size: clamp(0.9rem, 3.2vw, 1rem); color: #cbbfe0;
-      letter-spacing: 1px; line-height: 1.5; margin-bottom: 26px;
-    }
-    .enter-btn {
-      font-size: clamp(0.98rem, 3.5vw, 1.08rem);
-      padding: 12px 28px; border-radius: 999px;
-      background: linear-gradient(135deg, #b8862d, #e5b84b, #b8862d);
-      color: #140e21; font-weight: 900; border: none; cursor: pointer;
-      box-shadow: 0 0 25px rgba(229, 184, 75, 0.6);
-      transition: transform 0.18s, box-shadow 0.2s;
-    }
-    .enter-btn:hover { transform: scale(1.04); box-shadow: 0 0 36px rgba(253, 224, 141, 0.9); }
-    .enter-btn:active { transform: scale(0.96); }
-
-    /* 通關結局動畫 */
-    .ending-overlay {
-      position: fixed; inset: 0; z-index: 250;
-      display: flex; align-items: center; justify-content: center;
-      padding: 16px;
-      background: radial-gradient(circle at 50% 35%, rgba(45, 28, 78, 0.96) 0%, rgba(8, 6, 15, 0.98) 90%);
-      opacity: 0; visibility: hidden; pointer-events: none;
-      transition: opacity 0.85s ease, visibility 0.85s ease;
-    }
-    .ending-overlay.show { opacity: 1; visibility: visible; pointer-events: auto; }
-    .ending-fireworks { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-    .ending-card {
-      position: relative; z-index: 260;
-      max-width: 540px; width: 100%; text-align: center;
-      padding: clamp(24px, 5vw, 36px) clamp(18px, 5vw, 40px);
-      border-radius: 24px;
-      background: linear-gradient(160deg, rgba(28, 21, 46, 0.97), rgba(14, 10, 24, 0.99));
-      border: 2px solid var(--gold-light);
-      box-shadow: 0 0 60px rgba(229, 184, 75, 0.45), inset 0 0 30px rgba(229, 184, 75, 0.15);
-      transform: scale(0.75) translateY(25px);
-      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .ending-overlay.show .ending-card { transform: scale(1) translateY(0); }
-    .ending-title {
-      font-size: clamp(1.45rem, 5vw, 1.95rem); font-weight: 900;
-      color: var(--gold-light); letter-spacing: 2px; margin-bottom: 10px;
-    }
-    .ending-desc {
-      font-size: clamp(0.9rem, 3vw, 1rem); color: #dcd0ee;
-      line-height: 1.6; margin-bottom: 20px;
-    }
-    .potion-showcase {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 22px;
-    }
-    .showcase-item {
-      padding: 12px 6px; border-radius: 14px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(229, 184, 75, 0.4);
-      animation: popBadge 0.6s backwards;
-    }
-    @keyframes popBadge {
-      from { opacity: 0; transform: translateY(18px) scale(0.8); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    .ending-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-    .fw-spark {
-      position: absolute; border-radius: 50%;
-      animation: fwBurst 1.3s ease-out forwards;
-    }
-    @keyframes fwBurst {
-      0% { opacity: 1; transform: translate(0, 0) scale(1); }
-      100% { opacity: 0; transform: translate(var(--fx), var(--fy)) scale(0.2); }
-    }
-
-    /* 主教室版面 */
-    .app {
-      width: 100%; max-width: 1400px; margin: 0 auto;
-      min-height: 100dvh;
-      display: flex; flex-direction: column;
-      padding: 10px 14px 18px; gap: 12px;
-      position: relative;
-    }
-    @media (min-width: 961px) {
-      .app {
-        height: 100dvh;
-        display: grid;
-        grid-template-rows: auto 1fr auto;
-        padding: 12px 20px; gap: 10px;
-      }
-    }
-    .app.screen-shake { animation: screenShake 0.55s cubic-bezier(.36,.07,.19,.97) both; }
-    @keyframes screenShake {
-      10%, 90% { transform: translate3d(-5px, 3px, 0) rotate(-0.5deg); }
-      20%, 80% { transform: translate3d(7px, -3px, 0) rotate(0.7deg); }
-      30%, 50%, 70% { transform: translate3d(-8px, 4px, 0) rotate(-0.8deg); }
-      40%, 60% { transform: translate3d(8px, -2px, 0) rotate(0.8deg); }
-    }
-
-    header {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      border-bottom: 1px solid var(--border); padding-bottom: 8px; gap: 8px;
-    }
-    .title {
-      font-size: clamp(1.05rem, 3.8vw, 1.25rem); font-weight: 800;
-      color: var(--gold-light); letter-spacing: 1px;
-    }
-    .stage-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .stage-pill {
-      padding: 4px 10px; border-radius: 999px; font-size: 0.78rem;
-      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15);
-      color: #a89bb8; white-space: nowrap;
-    }
-    .stage-pill.active {
-      background: rgba(229, 184, 75, 0.22); border-color: var(--gold);
-      color: var(--gold-light); font-weight: 700; box-shadow: 0 0 12px rgba(229,184,75,0.3);
-    }
-    .stage-pill.done {
-      background: rgba(74, 222, 128, 0.18); border-color: #4ade80; color: #86efac;
-    }
-    .mqtt-box {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
-      background: rgba(0,0,0,0.4); border: 1px solid var(--border);
-      padding: 4px 8px; border-radius: 10px; font-size: 0.78rem;
-    }
-    .mqtt-input {
-      background: rgba(255,255,255,0.08); border: 1px solid rgba(229,184,75,0.4);
-      color: #fff; padding: 4px 8px; border-radius: 6px; width: 155px;
-      font-family: monospace; font-size: 0.78rem; user-select: text;
-    }
-    @media (max-width: 600px) {
-      header { justify-content: center; text-align: center; }
-      .mqtt-box { width: 100%; justify-content: center; }
-      .mqtt-input { flex: 1; min-width: 120px; }
-    }
-
-    .btn {
-      background: linear-gradient(135deg, #3b2667, #231542);
-      border: 1px solid var(--gold); color: var(--gold-light);
-      padding: 7px 12px; border-radius: 8px; cursor: pointer; font-weight: 700;
-      font-size: 0.85rem; transition: transform 0.12s, box-shadow 0.2s;
-    }
-    .btn:hover { transform: translateY(-1px); box-shadow: 0 0 12px rgba(229,184,75,0.4); }
-    .btn:active { transform: scale(0.95); }
-
-    main { display: flex; flex-direction: column; gap: 14px; }
-    @media (min-width: 961px) {
-      main {
-        display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 16px;
-        align-items: stretch; min-height: 0;
-      }
-    }
-    @media (max-width: 960px) {
-      .task-card { order: 1; }
-      .cauldron-zone { order: 2; padding: 12px 0; }
-      .shelf-card { order: 3; }
-    }
-
-    .card {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
-      padding: 14px 16px; display: flex; flex-direction: column;
-      justify-content: space-between; gap: 10px;
-    }
-    .card h3 { color: var(--gold); font-size: 0.98rem; border-bottom: 1px solid rgba(229,184,75,0.2); padding-bottom: 6px; }
-    .recipe-box {
-      background: rgba(0,0,0,0.35); border-radius: 10px; padding: 10px 12px;
-      border-left: 4px solid var(--gold); margin-top: 8px;
-    }
-    .recipe-formula { font-size: clamp(1.15rem, 4vw, 1.3rem); font-weight: 800; color: #fff; margin: 4px 0; }
-
-    .elements-shelf { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
-    @media (max-width: 960px) {
-      .elements-shelf { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; }
-    }
-    .elem-item {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,0.04);
-      border: 1px solid rgba(255,255,255,0.12); transition: all 0.18s; cursor: pointer;
-    }
-    .elem-item.selected {
-      background: rgba(229, 184, 75, 0.24); border-color: var(--gold-light);
-      transform: scale(1.02); box-shadow: 0 0 16px rgba(229,184,75,0.35);
-    }
-    .elem-badge { font-size: 1.2rem; font-weight: 900; margin-right: 6px; }
-
-    /* 坩堝與魔法陣 */
-    .cauldron-zone {
-      position: relative; display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-    }
-    .cauldron-wrap {
-      position: relative; width: 220px; height: 180px; display: flex;
-      align-items: center; justify-content: center; cursor: pointer;
-    }
-    .cauldron-wrap.shaking { animation: shakeCauldron 0.11s infinite; }
-    @keyframes shakeCauldron {
-      0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1.03); }
-      25% { transform: translate(-10px, -4px) rotate(-5deg) scale(1.05); }
-      75% { transform: translate(10px, 4px) rotate(5deg) scale(1.05); }
-    }
-    .magic-ring {
-      position: absolute; width: 245px; height: 245px; border-radius: 50%;
-      border: 2px dashed rgba(229,184,75,0.85);
-      box-shadow: 0 0 28px rgba(229,184,75,0.45), inset 0 0 20px rgba(229,184,75,0.25);
-      opacity: 0; pointer-events: none; transition: opacity 0.25s;
-    }
-    .magic-ring-inner {
-      position: absolute; width: 198px; height: 198px; border-radius: 50%;
-      border: 2px dotted rgba(56, 189, 248, 0.85);
-      opacity: 0; pointer-events: none; transition: opacity 0.25s;
-    }
-    .magic-ring.active { opacity: 1; animation: spinRing 1.2s linear infinite; }
-    .magic-ring-inner.active { opacity: 1; animation: spinRingRev 0.9s linear infinite; }
-    @keyframes spinRing { to { transform: rotate(360deg); } }
-    @keyframes spinRingRev { to { transform: rotate(-360deg); } }
-
-    .light-beam {
-      position: absolute; bottom: 50px; width: 130px; height: 280px;
-      background: linear-gradient(to top, rgba(253,224,141,0.85), rgba(56,189,248,0.25), transparent);
-      filter: blur(8px); pointer-events: none; opacity: 0;
-      transform: scaleY(0.1); transform-origin: bottom center;
-    }
-    .light-beam.shoot { animation: shootBeam 1.25s ease-out forwards; }
-    @keyframes shootBeam {
-      0% { opacity: 0; transform: scaleY(0.1) scaleX(0.6); }
-      25% { opacity: 1; transform: scaleY(1.1) scaleX(1.15); }
-      100% { opacity: 0; transform: scaleY(1.3) scaleX(0.4); }
-    }
-
-    .potion-reveal-card {
-      position: absolute; top: -10px; z-index: 50;
-      padding: 12px 22px; border-radius: 18px;
-      background: rgba(18, 13, 32, 0.95);
-      border: 2px solid var(--gold-light);
-      box-shadow: 0 0 35px rgba(253, 224, 141, 0.75);
-      text-align: center; pointer-events: none;
-      opacity: 0; transform: translateY(30px) scale(0.5);
-    }
-    .potion-reveal-card.show { animation: revealPotion 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-    @keyframes revealPotion {
-      0% { opacity: 0; transform: translateY(35px) scale(0.4); }
-      18% { opacity: 1; transform: translateY(-22px) scale(1.08); }
-      78% { opacity: 1; transform: translateY(-28px) scale(1); }
-      100% { opacity: 0; transform: translateY(-48px) scale(0.9); }
-    }
-
-    .shockwave {
-      position: absolute; width: 40px; height: 40px; border-radius: 50%;
-      border: 6px solid rgba(255, 140, 40, 0.95);
-      box-shadow: 0 0 30px #ff4500;
-      pointer-events: none; opacity: 0;
-    }
-    .shockwave.expand { animation: shockwaveAnim 0.75s ease-out forwards; }
-    @keyframes shockwaveAnim {
-      0% { opacity: 1; transform: scale(0.5); border-width: 10px; }
-      100% { opacity: 0; transform: scale(6.5); border-width: 1px; }
-    }
-
-    .boom-badge {
-      position: absolute; top: 4px; z-index: 60;
-      padding: 8px 18px; border-radius: 14px;
-      background: linear-gradient(135deg, #991b1b, #450a0a);
-      border: 2px solid #f87171; color: #fecaca;
-      font-weight: 900; font-size: 1.05rem; letter-spacing: 1px;
-      box-shadow: 0 0 30px rgba(239, 68, 68, 0.85);
-      pointer-events: none; opacity: 0;
-    }
-    .boom-badge.show { animation: boomPop 1.8s ease-out forwards; }
-    @keyframes boomPop {
-      0% { opacity: 0; transform: scale(0.3) rotate(-8deg); }
-      15% { opacity: 1; transform: scale(1.12) rotate(4deg); }
-      30% { transform: scale(0.98) rotate(-2deg); }
-      80% { opacity: 1; transform: scale(1) rotate(0deg); }
-      100% { opacity: 0; transform: translateY(-15px) scale(0.9); }
-    }
-
-    .fx-layer { position: absolute; inset: 0; pointer-events: none; overflow: visible; z-index: 45; }
-    .particle {
-      position: absolute; left: 50%; top: 45%; border-radius: 50%;
-      animation: particleFly var(--dur, 0.9s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-    @keyframes particleFly {
-      0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-      100% { opacity: 0; transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(var(--sc, 0.2)); }
-    }
-
-    .cauldron-body {
-      width: 180px; height: 138px; background: radial-gradient(circle at 35% 30%, #3b354a, #14111c 75%);
-      border-radius: 24px 24px 80px 80px; border: 3px solid #584e6e;
-      box-shadow: 0 18px 36px rgba(0,0,0,0.8), inset 0 -12px 24px rgba(0,0,0,0.9);
-      position: relative; display: flex; align-items: center; justify-content: center;
-    }
-    .cauldron-rim {
-      position: absolute; top: -11px; width: 194px; height: 22px;
-      background: linear-gradient(90deg, #272233, #5c5273, #272233);
-      border-radius: 50%; border: 2px solid #756991;
-    }
-    .potion-liquid {
-      position: absolute; top: -5px; width: 174px; height: 15px; border-radius: 50%;
-      background: #38bdf8; box-shadow: 0 0 20px #38bdf8; transition: background 0.4s, box-shadow 0.4s;
-    }
-    .cauldron-flame {
-      width: 24px; height: 24px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
-      background: radial-gradient(circle, #fde08d, #f97316);
-      box-shadow: 0 0 18px #f97316;
-      animation: flicker 0.6s infinite alternate;
-    }
-    @keyframes flicker { from { transform: scale(0.92); opacity: 0.85; } to { transform: scale(1.08); opacity: 1; } }
-
-    .added-chips {
-      display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
-      min-height: 34px; margin-top: 10px; max-width: 340px;
-    }
-    .chip {
-      padding: 4px 10px; border-radius: 999px; font-weight: 800; font-size: 0.88rem;
-      background: rgba(255,255,255,0.12); border: 1px solid var(--gold);
-      animation: popIn 0.2s ease-out;
-    }
-    @keyframes popIn { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-    .status-banner {
-      margin-top: 10px; padding: 8px 14px; border-radius: 10px; text-align: center;
-      background: rgba(0,0,0,0.45); border: 1px solid rgba(229,184,75,0.3);
-      font-size: 0.9rem; min-height: 40px; width: 95%; line-height: 1.45;
-    }
-    .cauldron-actions { margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-
-    footer { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    @media (max-width: 820px) { footer { grid-template-columns: 1fr; } }
-    .wb-panel {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
-      padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center;
-      justify-content: space-between; gap: 8px;
-    }
-    .wb-controls { display: flex; flex-wrap: wrap; gap: 6px; }
-    @media (max-width: 480px) {
-      .wb-controls { width: 100%; }
-      .wb-controls .btn { flex: 1; padding: 10px 8px; font-size: 0.88rem; }
-    }
-
-    .flash-overlay {
-      position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 99;
-      background: radial-gradient(circle, rgba(255,120,30,0.9), rgba(180,20,20,0.92));
-      transition: opacity 0.35s;
-    }
-    .flash-overlay.boom { opacity: 1; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>霍格華茲魔藥學實驗室</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=Noto+Serif+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE   午夜地窖的魔藥課：安靜、燭光、教授的低語
+   IDEA    一堂有開場、三幕與謝幕的課，畫面只留坩堝與材料
+   PICTURE 拱形石牆教室、浮空蠟燭、藥櫃，中央鐵坩堝與魔法陣
+   COLOUR  深石綠夜色、燭光金、羊皮紙；藥水色為唯一亮點
+   TYPE    Cinzel + Noto Serif TC */
+:root{--bg:#081110;--gold:#e8b85c;--gold2:#ffd98a;--ink:#efe6d2;--mute:#a7b5ab;--bad:#ff5b4a;--liq:#24443a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Serif TC",serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+sub{font-size:.62em;vertical-align:-.22em}
+.btn{min-height:46px;padding:6px 18px;border-radius:12px;border:1px solid var(--gold);background:linear-gradient(180deg,#f0c56c,#b98a37);color:#1a1208;font-weight:700;white-space:nowrap;box-shadow:0 3px 0 #6b4c17}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #6b4c17}
+.btn:focus-visible,.ico:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
-  <!-- 開場 3D 地牢大門動畫 -->
-  <div class="intro-overlay" id="introOverlay">
-    <div class="door door-left"><div class="door-ring"></div></div>
-    <div class="door door-right"><div class="door-ring"></div></div>
-    <div class="intro-center">
-      <div class="crest-orb"></div>
-      <div class="intro-title">霍格華茲魔藥學實驗室</div>
-      <div class="intro-sub">地下教室煉金術實作課程</div>
-      <button class="enter-btn" onclick="enterClassroom()">推開大門 · 進入魔藥學課堂</button>
-    </div>
+
+<style>
+/* 教室背景 */
+#room{position:fixed;inset:0;z-index:0;overflow:hidden;background:radial-gradient(ellipse at 50% 70%,#1d3a2e 0%,#0c1a15 45%,#050a08 100%)}
+#room>svg{position:absolute;inset:0;width:100%;height:100%}
+.candle{position:absolute;width:10px;height:44px;border-radius:3px;background:linear-gradient(90deg,#d9cba8,#fff4d6 40%,#bfae88);animation:bob 6s ease-in-out infinite;opacity:.9}
+.candle::before{content:"";position:absolute;left:50%;top:-20px;width:10px;height:18px;margin-left:-5px;border-radius:50% 50% 45% 45%;background:radial-gradient(circle at 50% 70%,#fff8d0,#ffc13d 50%,#ff7a1a00 75%);filter:drop-shadow(0 0 8px #ffb03d);animation:flick .35s infinite alternate}
+.candle::after{content:"";position:absolute;left:50%;top:-60px;width:110px;height:110px;margin-left:-55px;border-radius:50%;background:radial-gradient(circle,#ffc56a2a,#0000 70%);pointer-events:none}
+@keyframes bob{50%{transform:translateY(-12px)}}
+@keyframes flick{to{transform:scale(.85,1.12) translateY(-1px)}}
+.warm{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 20%,#ffb34a14,#0000 60%);animation:warm 3.7s ease-in-out infinite alternate}
+@keyframes warm{to{opacity:.55}}
+.motes{position:fixed;inset:0;z-index:1;pointer-events:none;background-image:radial-gradient(1.5px 1.5px at 12% 30%,#ffd98a66,#0000),radial-gradient(1px 1px at 70% 55%,#ffd98a55,#0000),radial-gradient(1.5px 1.5px at 40% 75%,#ffd98a44,#0000),radial-gradient(1px 1px at 88% 22%,#ffd98a66,#0000),radial-gradient(1px 1px at 25% 60%,#ffd98a44,#0000);animation:drift 14s linear infinite alternate}
+@keyframes drift{to{transform:translate(20px,-40px)}}
+</style>
+<div id="room" aria-hidden="true"><svg id="roomSvg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice"></svg></div>
+<div class="warm"></div><div class="motes"></div>
+
+<style>
+#app{position:relative;z-index:2;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+/* 頂列 */
+.top{display:flex;align-items:center;gap:12px;padding:clamp(8px,1.6vh,16px) clamp(12px,2.4vw,28px)}
+.lesson{font:800 clamp(13px,1.9vh,16px) Cinzel,"Noto Serif TC";color:var(--gold);letter-spacing:.1em;white-space:nowrap}
+.vials{display:flex;gap:10px;margin:0 auto}
+.vial{width:22px;height:30px;opacity:.55;transition:opacity .5s,transform .5s}
+.vial.done{opacity:1;filter:drop-shadow(0 0 8px var(--c))}.vial.cur{opacity:1;transform:translateY(-2px)}
+.icos{display:flex;gap:6px}
+.ico{position:relative;width:40px;height:40px;border-radius:50%;border:1px solid #ffffff22;background:#0007;display:grid;place-items:center}
+.ico svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ico:hover{border-color:var(--gold)}
+.ico .dot{position:absolute;right:2px;top:2px;width:9px;height:9px;border-radius:50%;background:#666;border:2px solid #081110}
+.dot.on{background:#8ee07a}.dot.wait{background:var(--gold);animation:blink 1s infinite}.dot.off{background:var(--bad)}
+@keyframes blink{50%{opacity:.3}}
+</style>
+<div id="app">
+<div class="top">
+  <span class="lesson" id="lessonTag">魔藥學</span>
+  <div class="vials" id="vials"></div>
+  <div class="icos">
+    <button class="ico" id="bSound" aria-label="音效" title="音效"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="sw" d="M16 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+    <button class="ico" id="bReplay" aria-label="重播開場" title="重播開場"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v5h5"/></svg></button>
+    <button class="ico" id="bCfg" aria-label="魔法頻道" title="魔法頻道"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><path d="M7 7a7 7 0 0 0 0 10M17 7a7 7 0 0 1 0 10M4.2 4.2a11 11 0 0 0 0 15.6M19.8 4.2a11 11 0 0 1 0 15.6"/></svg><span class="dot wait" id="net"></span></button>
   </div>
+</div>
 
-  <!-- 遊戲結束通關結局動畫 -->
-  <div class="ending-overlay" id="endingOverlay">
-    <div class="ending-fireworks" id="endingFireworks"></div>
-    <div class="ending-card">
-      <div class="ending-title">魔藥學實驗圓滿結業</div>
-      <div class="ending-desc">
-        你已成功駕馭魔法煉金術，依序調配出三種神祕魔藥，獲得霍格華茲首席魔藥大師認證。
-      </div>
-      <div class="potion-showcase">
-        <div class="showcase-item" style="animation-delay:0.15s;">
-          <div style="font-weight:900; font-size:1.1rem; color:#38bdf8;">H₂O</div>
-          <div style="font-size:0.78rem; color:#cbbfe0; margin-top:4px;">純淨魔藥基底水</div>
-        </div>
-        <div class="showcase-item" style="animation-delay:0.35s;">
-          <div style="font-weight:900; font-size:1.1rem; color:#c084fc;">NaCl</div>
-          <div style="font-size:0.78rem; color:#cbbfe0; margin-top:4px;">結晶鹽水藥劑</div>
-        </div>
-        <div class="showcase-item" style="animation-delay:0.55s;">
-          <div style="font-weight:900; font-size:1.1rem; color:#facc15;">H₂CO₃</div>
-          <div style="font-size:0.78rem; color:#cbbfe0; margin-top:4px;">氣泡碳酸魔藥</div>
-        </div>
-      </div>
-      <div class="ending-actions">
-        <button class="enter-btn" onclick="restartGame()">重新挑戰課程</button>
-        <button class="btn" style="padding:12px 20px; border-radius:999px;" onclick="closeEndingToFreePlay()">留在教室自由探索</button>
-      </div>
-    </div>
+<style>
+#stage{position:relative;display:flex;flex-direction:column;align-items:center;min-height:0}
+.quest{text-align:center;padding:0 16px;transition:opacity .5s}
+.quest h2{margin:0;font-size:clamp(20px,3.4vh,32px);line-height:1.15;color:var(--gold2);text-shadow:0 0 18px #e8b85c55;font-weight:900}
+.quest .rc{margin-top:4px;font:800 clamp(15px,2.3vh,20px) Cinzel,"Noto Serif TC";color:#d8c9a6;letter-spacing:.06em}
+.pot{flex:1;min-height:0;width:min(100%,820px);position:relative}
+.pot>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#liquid{transition:fill .8s}
+.bub{animation:rise 2.4s infinite ease-in;opacity:0}
+@keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translateY(-70px);opacity:0}}
+.flame{animation:flick .5s infinite alternate ease-in-out;transform-origin:center bottom;transform-box:fill-box}
+.ring{transform-box:fill-box;transform-origin:center;animation:spin 60s linear infinite}.ring.rev{animation-direction:reverse;animation-duration:45s}
+@keyframes spin{to{transform:rotate(360deg)}}
+#floor{opacity:.5;transition:opacity .4s,filter .4s}#halo2{opacity:0;transition:opacity .4s}
+.mixing #floor{opacity:1;filter:drop-shadow(0 0 8px #ffc23d)}.mixing #halo2{opacity:.95;filter:drop-shadow(0 0 8px #3db8ff)}
+.mixing .ring{animation-duration:2.4s}.mixing .ring.rev{animation-duration:1.6s}
+#potG{transform-origin:200px 300px;transform-box:view-box}
+.mixing #potG{animation:wob .12s infinite alternate}
+@keyframes wob{from{transform:rotate(-3.5deg) translateX(-3px)}to{transform:rotate(3.5deg) translateX(3px)}}
+/* 目前選材：漂浮的元素球 */
+.pick{position:absolute;left:clamp(4px,6%,90px);top:34%;display:grid;justify-items:center;gap:6px;animation:bob 5s ease-in-out infinite;z-index:3}
+.orb{width:clamp(64px,11vh,104px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:900 clamp(26px,4.6vh,42px) Cinzel;color:#10140f;background:radial-gradient(circle at 35% 30%,#fffc,var(--c) 45%,#000a 125%);box-shadow:0 0 34px var(--c),0 0 90px color-mix(in srgb,var(--c) 40%,transparent);transition:background .35s,box-shadow .35s}
+.orb.swap{animation:swap .35s}
+@keyframes swap{0%{transform:scale(.6) rotate(-30deg);opacity:.3}60%{transform:scale(1.12)}}
+.pick span{font-size:clamp(14px,2vh,17px);color:var(--ink);text-shadow:0 2px 6px #000}
+.orb.fly{animation:fly .5s ease-in}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
+/* 藥水卡 */
+.card{position:absolute;left:50%;top:14%;z-index:5;width:min(92%,360px);transform:translate(-50%,10px) scale(.92);opacity:0;pointer-events:none;transition:.45s cubic-bezier(.2,1.4,.4,1);display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;padding:14px 18px;border-radius:16px;background:linear-gradient(180deg,#f6ecd3,#dcc59a);color:#2b1d0c;box-shadow:0 0 0 2px var(--pc),0 0 50px var(--pc),0 20px 40px #000a}
+.card.show{opacity:1;transform:translate(-50%,0) scale(1)}
+.card svg{width:64px;height:84px}
+.card .t{font:800 12px Cinzel,"Noto Serif TC";letter-spacing:.1em;color:#7a5520}
+.card b{display:block;font-size:22px;line-height:1.2}.card .f{font:800 18px Cinzel;color:#5b2d0a}
+@media (max-width:640px){.candle{opacity:.4}.lesson{display:none}.pick{top:2%;left:10px}.orb{width:58px}.pot{width:100%}}
+</style>
+<section id="stage">
+  <div class="quest" id="quest"></div>
+  <div class="pot" id="pot">
+    <svg viewBox="0 0 400 380" preserveAspectRatio="xMidYMid meet" aria-label="坩堝">
+      <defs>
+        <radialGradient id="iron" cx="38%" cy="28%" r="80%"><stop offset="0" stop-color="#525855"/><stop offset=".55" stop-color="#1d2120"/><stop offset="1" stop-color="#090b0a"/></radialGradient>
+        <linearGradient id="fireG" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff4d1a"/><stop offset=".6" stop-color="#ffb02e"/><stop offset="1" stop-color="#fff3a0"/></linearGradient>
+        <radialGradient id="glowG"><stop offset="0" stop-color="var(--liq)" stop-opacity=".55"/><stop offset="1" stop-color="var(--liq)" stop-opacity="0"/></radialGradient>
+        <clipPath id="mouth"><ellipse cx="200" cy="166" rx="112" ry="24"/></clipPath>
+      </defs>
+      <ellipse cx="200" cy="180" rx="200" ry="160" fill="url(#glowG)"/>
+      <g id="floor" transform="translate(200 345) scale(1 .3)"><g class="ring" id="ringA"></g></g>
+      <g>
+        <path class="flame" d="M150 345 q12-40 24-6 q8-30 18 0 z" fill="url(#fireG)"/>
+        <path class="flame" style="animation-delay:.15s" d="M180 347 q14-52 30-4 q6-24 14 2 z" fill="url(#fireG)"/>
+        <path class="flame" style="animation-delay:.3s" d="M214 347 q12-44 26-2 q8-26 16 0 z" fill="url(#fireG)"/>
+        <rect x="128" y="343" width="144" height="11" rx="5" fill="#3a2414"/>
+      </g>
+      <g id="potG">
+        <rect x="104" y="296" width="18" height="40" rx="6" fill="#141716" transform="rotate(14 113 316)"/>
+        <rect x="278" y="296" width="18" height="40" rx="6" fill="#141716" transform="rotate(-14 287 316)"/>
+        <path d="M80 170 Q78 300 200 318 Q322 300 320 170 Z" fill="url(#iron)" stroke="#000" stroke-width="3"/>
+        <path d="M108 200 Q116 280 188 298" stroke="#ffffff22" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <ellipse cx="200" cy="166" rx="126" ry="30" fill="#262b29" stroke="#000" stroke-width="3"/>
+        <ellipse id="liquid" cx="200" cy="166" rx="112" ry="24" fill="var(--liq)"/>
+        <g clip-path="url(#mouth)"><ellipse cx="185" cy="158" rx="70" ry="9" fill="#fff" opacity=".16"/></g>
+        <g id="bubbles" fill="var(--liq)" stroke="#ffffff88" stroke-width="1.5"></g>
+      </g>
+      <g id="halo2" transform="translate(200 92) scale(1 .3)"><g class="ring rev" id="ringB"></g></g>
+    </svg>
+    <div class="pick" id="pick"><div class="orb" id="orb"></div><span id="pname"></span></div>
+    <div class="card" id="card"></div>
   </div>
+</section>
 
-  <div class="flash-overlay" id="flashOverlay"></div>
+<style>
+.tray{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;min-height:clamp(52px,8vh,70px);padding:6px 12px calc(clamp(10px,2vh,20px) + env(safe-area-inset-bottom,0px))}
+.chip{display:inline-flex;align-items:center;justify-content:center;min-width:clamp(38px,5.6vh,50px);height:clamp(38px,5.6vh,50px);padding:0 9px;border-radius:999px;font:800 clamp(15px,2.2vh,19px) Cinzel;color:#10140f;background:radial-gradient(circle at 35% 30%,#fffa,var(--c) 50%,#0006 130%);box-shadow:0 0 14px var(--c);animation:pop .4s}
+.chip.base{border-radius:12px;background:linear-gradient(180deg,#c6ecff,#4fb8ee)}
+@keyframes pop{from{transform:scale(.2) translateY(-60px);opacity:0}}
+.plus{color:var(--gold);font-weight:700}
+</style>
+<div class="tray" id="tray"></div>
+</div>
 
-  <!-- 主教室畫面 -->
-  <div class="app" id="appRoot">
-    <header>
-      <div class="title">霍格華茲魔藥學實驗室</div>
-      <div class="stage-bar">
-        <div class="stage-pill active" id="pill1">關卡 1：H₂O</div>
-        <div class="stage-pill" id="pill2">關卡 2：NaCl</div>
-        <div class="stage-pill" id="pill3">關卡 3：H₂CO₃</div>
-      </div>
-      <div class="mqtt-box">
-        <span id="mqttDot" style="color:#facc15;">● 連線中</span>
-        <input class="mqtt-input" id="topicInput" value="hogwarts/pinxian/potions" />
-        <button class="btn" onclick="reconnectMqtt()">套用</button>
-        <button class="btn" onclick="replayIntro()">重播開場</button>
-      </div>
-    </header>
+<style>
+/* 教授字幕 */
+.sub{position:fixed;left:50%;bottom:calc(clamp(70px,11vh,100px) + env(safe-area-inset-bottom,0px));z-index:20;transform:translate(-50%,12px);opacity:0;transition:.4s;width:min(92vw,640px);display:flex;gap:12px;align-items:center;padding:10px 18px 10px 10px;border-radius:14px;background:linear-gradient(90deg,#050807f2,#0b1411e8);border:1px solid #e8b85c44;box-shadow:0 10px 30px #000a;pointer-events:none}
+.sub.show{opacity:1;transform:translate(-50%,0)}
+.sub .face{flex:none;width:48px;height:48px;border-radius:50%;background:#0a0d0c;border:1px solid #e8b85c66;overflow:hidden}
+.sub .face svg{width:100%;height:100%}
+.sub b{display:block;font:800 12px Cinzel,"Noto Serif TC";color:var(--gold);letter-spacing:.12em}
+.sub p{margin:0;font-size:clamp(15px,2.1vh,18px)}
+/* 特效 */
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:31}
+.flash{position:fixed;inset:0;pointer-events:none;z-index:32;background:radial-gradient(circle,#ff2a1a55,#ff1a0acc);opacity:0}
+.flash.go{animation:flash .9s ease-out}
+@keyframes flash{0%,30%{opacity:1}15%{opacity:.4}100%{opacity:0}}
+.quake{animation:quake .55s}
+@keyframes quake{10%,50%,90%{transform:translate(-10px,4px) rotate(-.4deg)}30%,70%{transform:translate(10px,-5px) rotate(.4deg)}}
+.wave{position:fixed;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:6px solid #ff6a4a;pointer-events:none;z-index:32;animation:wave .9s ease-out forwards}
+@keyframes wave{to{transform:scale(28);opacity:0;border-width:1px}}
+.pillar{position:fixed;top:0;width:140px;margin-left:-70px;pointer-events:none;z-index:1;transform-origin:bottom;background:linear-gradient(90deg,transparent,var(--pc) 30%,#fff 50%,var(--pc) 70%,transparent);filter:blur(2px);animation:pillar 2.2s ease-out forwards;mix-blend-mode:screen}
+@keyframes pillar{0%{transform:scaleY(0) scaleX(.3);opacity:1}25%{transform:scaleY(1) scaleX(1);opacity:1}100%{transform:scaleY(1) scaleX(1.6);opacity:0}}
+.dlg{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:#000a;padding:16px}
+.dlg.show{display:grid}
+.dlg form{width:min(100%,440px);display:grid;gap:10px;padding:18px;border-radius:14px;background:#13201b;border:1px solid #2e4a3e}
+.dlg h3{margin:0;color:var(--gold);font-family:Cinzel,"Noto Serif TC"}
+.dlg label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.dlg input{min-height:44px;border-radius:10px;border:1px solid #2e4a3e;background:#0008;color:var(--ink);padding:0 12px;font:16px ui-monospace,monospace;width:100%}
+.dlg .row{display:flex;gap:8px;justify-content:flex-end}
+</style>
+<div class="sub" id="sub" aria-live="polite"><div class="face" id="face"></div><div><b>教授</b><p id="subT"></p></div></div>
+<canvas id="fx"></canvas>
+<div class="flash" id="flash"></div>
+<div class="dlg" id="cfg"><form id="cfgF">
+  <h3>魔法頻道</h3>
+  <label>伺服器<input id="cUrl" spellcheck="false" autocomplete="off"></label>
+  <label>頻道<input id="cTopic" spellcheck="false" autocomplete="off"></label>
+  <div class="row"><button type="button" class="btn" id="cCancel" style="background:#0006;color:var(--ink);box-shadow:none">取消</button><button class="btn" type="submit">重新連線</button></div>
+</form></div>
 
-    <main>
-      <section class="card shelf-card">
-        <div>
-          <h3>元素架</h3>
-          <div class="elements-shelf" id="elemShelf"></div>
-        </div>
-        <div style="font-size:0.78rem; color:#b8adc9;">
-          可直接點選元素，或使用下方控制按鈕切換與投入。
-        </div>
-      </section>
+<style>
+/* 過場劇情 */
+#cine{position:fixed;inset:0;z-index:40;display:none;background:radial-gradient(ellipse at 70% 60%,#1a2a22cc,#020403f2 70%)}
+#cine.show{display:block;animation:fade .8s}
+@keyframes fade{from{opacity:0}}
+.bar{position:absolute;left:0;right:0;height:0;background:#000;transition:height .8s cubic-bezier(.6,0,.3,1);z-index:2}
+.bar.t{top:0}.bar.b{bottom:0}
+#cine.show .bar{height:9vh}
+.prof{position:absolute;right:clamp(-40px,4vw,80px);bottom:9vh;height:min(78vh,620px);aspect-ratio:1/2;transform:translateX(30%);opacity:0;transition:transform 1.4s cubic-bezier(.2,.8,.2,1),opacity 1.2s}
+#cine.on .prof{transform:none;opacity:1}
+.prof svg{width:100%;height:100%;overflow:visible}
+.cbox{position:absolute;left:clamp(16px,7vw,110px);right:clamp(16px,38vw,560px);bottom:calc(9vh + clamp(20px,6vh,60px));z-index:3}
+.cbox b{display:block;font:800 13px Cinzel,"Noto Serif TC";color:var(--gold);letter-spacing:.2em;margin-bottom:6px;min-height:1em}
+.cbox p{margin:0;font-size:clamp(19px,3vh,28px);line-height:1.6;text-shadow:0 2px 12px #000}
+.cbox p.narr{font-style:italic;color:#d8cbb0}
+.more{display:inline-block;width:0;height:0;margin-left:10px;border:7px solid transparent;border-top:9px solid var(--gold);vertical-align:-4px;opacity:0}
+.more.on{opacity:1;animation:nudge .9s infinite}
+@keyframes nudge{50%{transform:translateY(5px)}}
+@media (max-width:700px){.prof{height:52vh;right:-60px;opacity:.6}.cbox{right:16px;bottom:calc(9vh + 16px)}#cine.on .prof{opacity:.55}}
+/* 課程卷軸 */
+#scroll{position:fixed;inset:0;z-index:41;display:none;place-items:center;background:#000a;padding:16px}
+#scroll.show{display:grid;animation:fade .4s}
+.paperw{width:min(100%,560px);position:relative}
+.roller{height:22px;margin:0 -14px;border-radius:11px;background:linear-gradient(180deg,#8a5a22,#4a2c0e 60%,#2a1806);box-shadow:0 4px 10px #000a;position:relative;z-index:2}
+.sheet{padding:clamp(18px,3.5vh,34px) clamp(18px,4vw,40px);text-align:center;color:#2b1d0c;background:radial-gradient(ellipse at 50% 40%,#f8efd8,#e4cfa2 80%,#cdb07a);clip-path:inset(50% 0 50% 0);transition:clip-path 1s cubic-bezier(.5,0,.2,1)}
+#scroll.open .sheet{clip-path:inset(0 0 0 0)}
+.sheet .tag{font:800 13px Cinzel,"Noto Serif TC";letter-spacing:.3em;color:#7a5520}
+.sheet h2{margin:4px 0 8px;font-size:clamp(26px,4.6vh,40px);line-height:1.15;color:#3a2208}
+.sheet .f{font:800 clamp(18px,2.8vh,24px) Cinzel;color:#5b2d0a}
+.sheet p{margin:12px auto;max-width:28em;min-height:3.2em;font-size:clamp(16px,2.3vh,19px)}
+.recipe{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;min-height:54px}
+.recipe .chip{animation:drop .5s backwards}
+@keyframes drop{from{transform:translateY(-40px) scale(.4);opacity:0}}
+.recipe .plus{color:#7a5520}
+</style>
+<div id="cine">
+  <div class="bar t"></div><div class="bar b"></div>
+  <div class="prof" id="prof"></div>
+  <div class="cbox"><b id="cWho"></b><p id="cTxt"></p></div>
+</div>
+<div id="scroll"><div class="paperw">
+  <div class="roller"></div>
+  <div class="sheet"><div class="tag" id="sTag"></div><h2 id="sName"></h2><div class="f" id="sF"></div><p id="sTxt"></p><div class="recipe" id="sRc"></div></div>
+  <div class="roller"></div>
+</div></div>
 
-      <section class="cauldron-zone">
-        <div class="fx-layer" id="fxLayer"></div>
+<style>
+/* 結業證書 */
+#cert{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:16px;background:radial-gradient(circle,#1b1430cc,#050308f2)}
+#cert.show{display:grid;animation:fade .6s}
+.paper{position:relative;z-index:33;width:min(100%,640px);text-align:center;padding:clamp(20px,4vh,40px) clamp(18px,4vw,44px);border-radius:6px;color:#2b1d0c;background:radial-gradient(ellipse at 50% 40%,#f8efd8,#e2cb9c 75%,#c9aa70);box-shadow:0 0 0 8px #3a2410,0 0 0 10px var(--gold),0 0 80px #e8b85c66;animation:unroll .9s cubic-bezier(.2,1.2,.3,1)}
+@keyframes unroll{from{transform:scaleY(.05);opacity:0}}
+.paper h2{margin:0;font:900 clamp(30px,6vh,48px) "Noto Serif TC";letter-spacing:.2em;color:#4a2a08}
+.paper .en{font:800 13px Cinzel;letter-spacing:.3em;color:#7a5520}
+.paper>p{margin:10px auto;max-width:34em;font-size:clamp(14px,2vh,16px)}
+.bottles{display:flex;gap:clamp(12px,4vw,32px);justify-content:center;margin:14px 0}
+.bt{display:grid;justify-items:center;gap:2px;font-weight:700;font-size:14px}
+.bt svg{width:48px;height:64px}.bt small{font-size:12px;color:#6b4a1c}
+.seal{position:absolute;right:clamp(10px,3vw,24px);top:clamp(10px,3vh,24px);width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#d84a3a,#8a1a12);color:#ffd9c9;font:900 26px Cinzel;box-shadow:0 3px 8px #0007;transform:rotate(-12deg)}
+.sign{display:flex;justify-content:space-between;align-items:end;margin-top:14px;font-size:13px;color:#6b4a1c;text-align:left}
+.sign i{font:italic 600 20px Cinzel;color:#2b1d0c;display:block;border-bottom:1px solid #6b4a1c;padding:0 20px 2px 0}
+.crow{display:flex;gap:8px;margin-top:18px}.crow .btn{flex:1}
+</style>
+<div id="cert"><div class="paper">
+  <div class="en">Certificate of Potions</div>
+  <h2>結業證書</h2>
+  <p>茲證明本學員已於地窖魔藥學實驗室完成全部三堂課程，以精準的比例與穩定的魔杖技巧，成功熬製下列魔藥：</p>
+  <div class="bottles" id="bottles"></div>
+  <div class="sign"><span><i>Professor of Potions</i>魔藥學教授</span><span id="today" style="text-align:right"></span></div>
+  <div class="seal">P</div>
+  <div class="crow"><button class="btn" id="bRestart">重新挑戰課程</button><button class="btn" id="bFree" style="color:#3a2410;background:#fff6;border-color:#8a6a3a;box-shadow:0 3px 0 #8a6a3a">留在教室自由探索</button></div>
+</div></div>
 
-        <div class="potion-reveal-card" id="potionRevealCard">
-          <div style="font-size:1.25rem; font-weight:900; color:var(--gold-light);" id="revealTitle">H₂O</div>
-          <div style="font-size:0.85rem; color:#e2d8f0; margin-top:4px;" id="revealSub">純淨魔藥基底水</div>
-        </div>
-
-        <div class="boom-badge" id="boomBadge">配方比例錯誤，發生爆炸</div>
-
-        <div class="cauldron-wrap" id="cauldronWrap">
-          <div class="light-beam" id="lightBeam"></div>
-          <div class="shockwave" id="shockwave1"></div>
-          <div class="shockwave" id="shockwave2"></div>
-          <div class="magic-ring" id="magicRing"></div>
-          <div class="magic-ring-inner" id="magicRingInner"></div>
-          <div class="cauldron-body">
-            <div class="cauldron-rim"></div>
-            <div class="potion-liquid" id="potionLiquid"></div>
-            <div class="cauldron-flame"></div>
-          </div>
-        </div>
-
-        <div class="added-chips" id="addedChips"></div>
-        <div class="status-banner" id="statusBanner">請調配第一關配方：<b>H + H + O = H₂O</b></div>
-        <div class="cauldron-actions">
-          <button class="btn" onclick="clearCauldron()">清空坩堝</button>
-        </div>
-      </section>
-
-      <section class="card task-card">
-        <div>
-          <h3>當前課程任務</h3>
-          <div class="recipe-box">
-            <div style="font-size:0.8rem; color:var(--gold-light);" id="stageTitle">關卡 1 / 3：純淨水源藥水</div>
-            <div class="recipe-formula" id="stageFormula">H + H + O = H₂O</div>
-            <div style="font-size:0.8rem; color:#d4c8e0;" id="stageHint">加入 2 個 H 與 1 個 O，再搖晃混合。</div>
-          </div>
-        </div>
-        <div>
-          <h3>課堂發現記錄</h3>
-          <div id="codexList" style="font-size:0.82rem; color:#cbbfe0; margin-top:6px; line-height:1.5;">
-            尚未發現額外化合物（可嘗試 O₂、H₂、CO₂、CH₄、HCl 等組合）。
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <footer>
-      <div class="wb-panel">
-        <div>
-          <div style="font-weight:800; color:var(--gold-light); font-size:0.92rem;">裝置 #1（元素選擇器）</div>
-          <div style="font-size:0.78rem; color:#a89bb8;" id="lastCmdBox">等待接收無線訊號（最近指令：無）</div>
-        </div>
-        <div class="wb-controls">
-          <button class="btn" onclick="prevElement()">A：上一個</button>
-          <button class="btn" onclick="nextElement()">B：下一個</button>
-          <button class="btn" onclick="addCurrentElement()">A+B：加入</button>
-        </div>
-      </div>
-
-      <div class="wb-panel">
-        <div>
-          <div style="font-weight:800; color:var(--gold-light); font-size:0.92rem;">裝置 #2（搖晃混合器）</div>
-          <div style="font-size:0.78rem; color:#a89bb8;">伺服器：broker.emqx.io</div>
-        </div>
-        <div class="wb-controls">
-          <button class="btn" onclick="shakeMix()">搖晃混合（SHAKE）</button>
-        </div>
-      </div>
-    </footer>
+<style>
+/* 開場石門 */
+#intro{position:fixed;inset:0;z-index:50;perspective:1400px;background:#030504;overflow:hidden;display:grid;place-items:center}
+#intro.gone{display:none}
+.beyond{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,#ffe2a0 0%,#e8b85c 18%,#3a2a10 45%,#030504 75%);opacity:0;transition:opacity 2s}
+#intro.open .beyond{opacity:1}
+.door{position:absolute;top:0;bottom:0;width:50.5%;transition:transform 2.4s cubic-bezier(.55,.05,.3,1);
+ background-color:#34393a;background-image:radial-gradient(circle at 50% 50%,#0000 60%,#0006),repeating-linear-gradient(0deg,#0008 0 3px,#0000 3px 70px),repeating-linear-gradient(90deg,#0006 0 3px,#0000 3px 130px),linear-gradient(160deg,#4a5150,#262b2b 60%,#1a1e1e)}
+.door .band{position:absolute;left:0;right:0;height:26px;box-shadow:0 2px 6px #000a;background-image:radial-gradient(circle,#8a7a62 3px,#0000 4px),linear-gradient(180deg,#3b2f26,#1b1410);background-size:48px 26px,100% 100%}
+.door.l{left:0;transform-origin:left center;box-shadow:inset -14px 0 24px #000c}
+.door.r{right:0;transform-origin:right center;box-shadow:inset 14px 0 24px #000c}
+.door .ringH{position:absolute;top:66%;width:54px;height:54px;border-radius:50%;border:7px solid #8b6a35;box-shadow:0 4px 8px #000a,inset 0 0 4px #000}
+.door.l .ringH{right:26px}.door.r .ringH{left:26px}
+#intro.open .door.l{transform:rotateY(-108deg)}#intro.open .door.r{transform:rotateY(108deg)}
+.plaque{position:relative;z-index:2;text-align:center;padding:24px 30px;transition:opacity .6s,transform .8s}
+#intro.open .plaque{opacity:0;transform:scale(1.2)}
+.plaque .crest{width:84px;height:84px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--gold);color:var(--gold2);font:900 36px Cinzel;background:radial-gradient(circle,#2a1d08,#0a0704);box-shadow:0 0 30px #e8b85c55}
+.plaque h1{margin:0;font-size:clamp(28px,6vw,56px);font-weight:900;line-height:1.15;color:var(--gold2);text-shadow:0 0 24px #e8b85c99,0 4px 0 #3a2410;letter-spacing:.08em}
+.plaque .tl{margin:10px 0 22px;color:#d8c9a6;font-size:clamp(14px,2.2vw,18px);letter-spacing:.2em}
+.plaque .btn{min-width:200px;min-height:54px;font-size:18px;animation:breathe 2.4s infinite}
+@keyframes breathe{50%{box-shadow:0 3px 0 #6b4c17,0 0 30px #e8b85c99}}
+</style>
+<div id="intro">
+  <div class="beyond"></div>
+  <div class="door l"><div class="band" style="top:12%"></div><div class="band" style="bottom:12%"></div><div class="ringH"></div></div>
+  <div class="door r"><div class="band" style="top:12%"></div><div class="band" style="bottom:12%"></div><div class="ringH"></div></div>
+  <div class="plaque">
+    <div class="crest">P</div>
+    <h1>霍格華茲<br>魔藥學實驗室</h1>
+    <p class="tl">地窖深處，坩堝已經燒熱</p>
+    <button class="btn" id="bEnter">推開大門</button>
   </div>
+</div>
 
-  <script>
-    let fireworkInterval = null;
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" async id="mqttLib"></script>
+<script>
+{
+/* ================= 資料 ================= */
+const EL=[ // 與選材魔杖 idx 順序一致
+  {s:'C',n:'碳',c:'#a6aec0'},{s:'O',n:'氧',c:'#ff8a6b'},{s:'H',n:'氫',c:'#9fd8ff'},{s:'Cl',n:'氯',c:'#b7e35a'},{s:'Na',n:'鈉',c:'#c9a6ff'}];
+const ELC=Object.fromEntries(EL.map(e=>[e.s,e.c]));
+const LV=[
+  {tag:'第一堂課',f:'H2O',n:'純淨魔藥基底水',a:{H:2,O:1},base:false,rc:['H','H','O'],c:'#6fd0ff',
+   say:'所有魔藥都從水開始。兩份氫，一份氧——多一分都是災難。',d:'清澈得像月光下的湖面。',hint:'水……需要兩份氫、一份氧。'},
+  {tag:'第二堂課',f:'NaCl',n:'結晶鹽水藥劑',a:{Na:1,Cl:1},base:true,rc:['H2O','Na','Cl'],c:'#e6f4ff',
+   say:'基底水我已經替你備好。加入鈉與氯，熬出會結晶的鹽水。',d:'冷卻後，瓶底長出細小的鹽晶。',hint:'鈉一份，氯一份。別讓我說第三次。'},
+  {tag:'第三堂課',f:'H2CO3',n:'氣泡碳酸魔藥',a:{C:1,O:2},base:true,rc:['H2O','C','O','O'],c:'#f6e9a0',
+   say:'最後一瓶，要讓藥水自己跳舞。一份碳、兩份氧，喚醒裡面的氣泡。',d:'無數金色氣泡在瓶中跳舞。',hint:'碳一份，氧兩份。氣泡在等你。'}];
+const BY=[
+  {f:'O2',n:'氧氣',a:{O:2},c:'#bfe9ff'},{f:'H2',n:'氫氣',a:{H:2},c:'#ffc6dd'},{f:'O3',n:'臭氧',a:{O:3},c:'#8fb0ff'},
+  {f:'CO2',n:'二氧化碳',a:{C:1,O:2},c:'#c9cdd6'},{f:'CH4',n:'甲烷',a:{C:1,H:4},c:'#d6e86a'},{f:'H2O2',n:'過氧化氫',a:{H:2,O:2},c:'#6fe3d0'},
+  {f:'HCl',n:'氯化氫',a:{H:1,Cl:1},c:'#9cff6a'},{f:'CO',n:'一氧化碳',a:{C:1,O:1},c:'#857c8c'},{f:'Cl2',n:'氯氣',a:{Cl:2},c:'#e6f25a'},
+  {f:'H2O',n:'純淨魔藥基底水',a:{H:2,O:1},c:'#6fd0ff'},{f:'NaCl',n:'結晶鹽',a:{Na:1,Cl:1},c:'#eef6ff'},{f:'H2CO3',n:'氣泡碳酸魔藥',a:{H:2,C:1,O:3},c:'#f6e9a0'}];
+const STORY={
+  prologue:[
+    {t:'午夜前的地窖，一排排浮空的蠟燭同時亮起。'},
+    {t:'石桌上的坩堝已經燒熱，空氣裡飄著薄荷與硫磺的氣味。'},
+    {w:'教授',t:'安靜。魔藥學不需要揮舞魔杖的蠢舉動。'},
+    {w:'教授',t:'它需要的，是精準——一滴都不能錯。'},
+    {w:'教授',t:'拿起你的兩支魔杖：一支選材，一支攪拌。今晚，你要熬出三瓶魔藥。'}],
+  ending:[
+    {w:'教授',t:'……三瓶魔藥，一滴不差。'},
+    {t:'教授的嘴角，幾乎看不出地動了一下。'},
+    {w:'教授',t:'拿去吧。這是你應得的。別讓我後悔。'}],
+  win:['……還算可以。','嗯。比例精準。','看來你沒把課本拿去墊桌腳。'],
+  fail:['比例錯了！你想把整個地窖炸掉嗎？','停手。重新來過——這次用腦子。','煙霧的顏色，就是你的成績。'],
+  side:['這不是我要的……不過，倒也算是一種發現。','有趣。可惜不是今天的作業。'],
+  empty:'攪拌一口空鍋？真有創意。',full:'坩堝快滿出來了。先攪拌，或倒掉重來。',
+  free:'教室留給你了。隨意組合，看看坩堝會回應你什麼。'};
+const MAX=6;
 
-    function playMagicSound(type) {
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const now = ctx.currentTime;
-        if (type === "door") {
-          [261.6, 329.6, 392.0, 523.3, 659.3].forEach((freq, idx) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = "triangle";
-            osc.frequency.setValueAtTime(freq, now + idx * 0.11);
-            gain.gain.setValueAtTime(0.14, now + idx * 0.11);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.9);
-            osc.connect(gain); gain.connect(ctx.destination);
-            osc.start(now + idx * 0.11); osc.stop(now + idx * 0.11 + 0.95);
-          });
-        } else if (type === "mix") {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(220, now);
-          osc.frequency.exponentialRampToValueAtTime(660, now + 1.2);
-          gain.gain.setValueAtTime(0.08, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(now); osc.stop(now + 1.28);
-        } else if (type === "success") {
-          [523.3, 659.3, 784.0, 1046.5, 1318.5].forEach((freq, idx) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = "sine";
-            osc.frequency.setValueAtTime(freq, now + idx * 0.07);
-            gain.gain.setValueAtTime(0.15, now + idx * 0.07);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.6);
-            osc.connect(gain); gain.connect(ctx.destination);
-            osc.start(now + idx * 0.07); osc.stop(now + idx * 0.07 + 0.65);
-          });
-        } else if (type === "finale") {
-          [523.3, 659.3, 784.0, 1046.5, 1318.5, 1568.0].forEach((freq, idx) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = "triangle";
-            osc.frequency.setValueAtTime(freq, now + idx * 0.1);
-            gain.gain.setValueAtTime(0.18, now + idx * 0.1);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 1.1);
-            osc.connect(gain); gain.connect(ctx.destination);
-            osc.start(now + idx * 0.1); osc.stop(now + idx * 0.1 + 1.15);
-          });
-        } else if (type === "boom") {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "sawtooth";
-          osc.frequency.setValueAtTime(150, now);
-          osc.frequency.exponentialRampToValueAtTime(28, now + 0.65);
-          gain.gain.setValueAtTime(0.32, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(now); osc.stop(now + 0.68);
-        }
-      } catch (e) {}
-    }
+/* ================= 工具 ================= */
+const $=id=>document.getElementById(id);
+const sub=f=>f.replace(/(\d+)/g,'<sub>$1</sub>');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const count=a=>a.reduce((m,s)=>(m[s]=(m[s]||0)+1,m),{});
+const same=(a,b)=>{const ka=Object.keys(a),kb=Object.keys(b);return ka.length===kb.length&&ka.every(k=>a[k]===b[k])};
+const pickOne=a=>a[Math.random()*a.length|0];
+const store={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let sel=0,level=0,mode='lesson',items=[],busy=false,phase='doors'; // doors | cine | play | cert
 
-    function launchEndingFirework() {
-      const container = document.getElementById("endingFireworks");
-      if (!container) return;
-      const cx = (15 + Math.random() * 70) + "vw";
-      const cy = (15 + Math.random() * 55) + "vh";
-      const colors = ["#fde08d", "#38bdf8", "#c084fc", "#4ade80", "#f87171"];
-      const color = colors[Math.floor(Math.random() * colors.length)];
-      for (let i = 0; i < 20; i++) {
-        const sp = document.createElement("div");
-        sp.className = "fw-spark";
-        const angle = (Math.PI * 2 * i) / 20;
-        const dist = 55 + Math.random() * 85;
-        sp.style.left = cx;
-        sp.style.top = cy;
-        sp.style.width = "7px";
-        sp.style.height = "7px";
-        sp.style.background = color;
-        sp.style.boxShadow = `0 0 12px ${color}`;
-        sp.style.setProperty("--fx", Math.cos(angle) * dist + "px");
-        sp.style.setProperty("--fy", Math.sin(angle) * dist + "px");
-        container.appendChild(sp);
-        setTimeout(() => sp.remove(), 1350);
-      }
-    }
+/* ================= 教室背景 ================= */
+(function room(){
+  let s='<defs><linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1d18"/><stop offset="1" stop-color="#050a08"/></linearGradient></defs>';
+  for(const x of [160,800,1440]){s+=`<path d="M${x-230} 900 V330 a230 230 0 0 1 460 0 V900Z" fill="#0b1814" stroke="#1d3029" stroke-width="10"/>`;
+    for(let i=0;i<9;i++){const a=Math.PI*(i/8);s+=`<line x1="${x+Math.cos(Math.PI+a)*230}" y1="${330-Math.sin(a)*230}" x2="${x+Math.cos(Math.PI+a)*262}" y2="${330-Math.sin(a)*262}" stroke="#1d3029" stroke-width="6"/>`}}
+  const jars=['#6fd0ff','#ff8a6b','#b7e35a','#c9a6ff','#ffd36a','#6fe3d0'];
+  for(const side of [0,1]){const x0=side?1300:40;
+    for(const y of [380,540,700]){s+=`<rect x="${x0}" y="${y}" width="260" height="12" rx="3" fill="#2a1a0c"/>`;
+      let x=x0+12,k=0;while(x<x0+240){const w=22+(k*13+y)%20,h=34+(k*17+y)%40,c=jars[(k+y+side)%jars.length];
+        s+=`<rect x="${x}" y="${y-h}" width="${w}" height="${h}" rx="6" fill="#0d1512" stroke="#2d433a" stroke-width="2"/><rect x="${x+3}" y="${y-h*.6}" width="${w-6}" height="${h*.6-3}" rx="4" fill="${c}" opacity=".35"/><rect x="${x+w/2-5}" y="${y-h-8}" width="10" height="9" fill="#3a2612"/>`;x+=w+8;k++}}}
+  s+='<rect x="0" y="800" width="1600" height="100" fill="#040807"/>';
+  $('roomSvg').innerHTML=s;
+  const pos=[[8,12],[22,6],[38,14],[62,8],[78,13],[92,7],[15,26],[86,24]];
+  pos.forEach(([l,t],i)=>{const c=document.createElement('i');c.className='candle';c.style.cssText=`left:${l}%;top:${t}%;animation-delay:${-i*.8}s;transform:scale(${.7+((i*7)%5)/10})`;$('room').appendChild(c)});
+})();
 
-    function showEndingAnimation() {
-      playMagicSound("finale");
-      const ending = document.getElementById("endingOverlay");
-      ending.classList.add("show");
-      launchEndingFirework();
-      setTimeout(launchEndingFirework, 400);
-      fireworkInterval = setInterval(launchEndingFirework, 1100);
-    }
+/* ================= 教授剪影 ================= */
+const PROF=`<svg viewBox="0 0 300 600"><defs><linearGradient id="rim" x1="0" x2="1"><stop offset="0" stop-color="#e8b85c" stop-opacity=".7"/><stop offset=".25" stop-color="#e8b85c" stop-opacity="0"/></linearGradient><radialGradient id="tip"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#ffd98a"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient></defs>
+<g fill="#050706" stroke="url(#rim)" stroke-width="3">
+<path d="M150 14 L112 138 Q80 146 58 158 Q150 182 244 158 Q222 146 190 138 Z"/>
+<path d="M118 166 Q114 210 132 228 Q150 238 168 228 Q186 210 182 166 Z"/>
+<path d="M104 214 Q70 260 62 360 Q46 480 26 600 L276 600 Q256 480 240 360 Q230 260 196 214 Q150 236 104 214 Z"/>
+<path d="M196 236 Q246 270 262 318 L246 330 Q222 290 190 272 Z"/></g>
+<line x1="256" y1="322" x2="292" y2="248" stroke="#3a2612" stroke-width="5" stroke-linecap="round"/>
+<circle cx="292" cy="248" r="16" fill="url(#tip)"><animate attributeName="r" values="12;18;12" dur="2s" repeatCount="indefinite"/></circle></svg>`;
+$('prof').innerHTML=PROF;$('face').innerHTML=PROF.replace('viewBox="0 0 300 600"','viewBox="80 20 140 140"');
 
-    function closeEndingToFreePlay() {
-      if (fireworkInterval) clearInterval(fireworkInterval);
-      document.getElementById("endingOverlay").classList.remove("show");
-    }
+/* ================= 音效 ================= */
+let ac=null,master=null,noiseBuf=null,muted=store.get('pl_mute','0')==='1';
+function A(){
+  if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.7;master.connect(ac.destination);
+    noiseBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}catch(e){return null}}
+  if(ac.state==='suspended')ac.resume();return ac;
+}
+function tone(f,dur=.2,type='sine',vol=.1,f2=null,delay=0){if(muted||!A())return;const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(master);o.start(t);o.stop(t+dur+.05)}
+function noise(dur=.5,vol=.2,ft='lowpass',f=800,f2=null,q=1,delay=0){if(muted||!A())return;const t=ac.currentTime+delay,s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;s.loop=true;fl.type=ft;fl.Q.value=q;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+Math.min(.08,dur/4));g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(fl).connect(g).connect(master);s.start(t);s.stop(t+dur+.05)}
+const SND={
+  door(){noise(2.8,.5,'lowpass',90,60,1);tone(42,2.6,'sawtooth',.08,30);noise(.5,.25,'lowpass',300,80,1,2.3)},
+  tick(){tone(880,.06,'square',.025)},
+  type(){tone(1500+Math.random()*300,.02,'square',.012)},
+  add(){tone(620,.18,'sine',.14,180);noise(.15,.05,'bandpass',1200,400,4)},
+  whoosh(){noise(1.4,.25,'bandpass',300,2400,2);for(let i=0;i<9;i++)tone(200+Math.random()*500,.08,'sine',.07,90,i*.14)},
+  win(){[523,659,784,1046,1318].forEach((f,i)=>{tone(f,.6,'triangle',.11,null,i*.09);tone(f*2,.4,'sine',.03,null,i*.09+.02)});noise(1.6,.06,'highpass',4000,9000,1,.2)},
+  find(){[587,880,1175].forEach((f,i)=>tone(f,.4,'triangle',.09,null,i*.1))},
+  boom(){noise(1.2,.6,'lowpass',1200,60,1);tone(90,.9,'sine',.35,28);tone(55,1.1,'sawtooth',.08,30)},
+  scroll(){noise(.9,.12,'bandpass',900,2500,1.5);tone(180,.5,'triangle',.04,120)},
+  gong(){tone(110,2.5,'sine',.18,104);tone(220,2,'sine',.06,210);tone(331,1.6,'sine',.03)},
+  pop(){noise(.35,.25,'lowpass',2500,300,1);for(let i=0;i<6;i++)noise(.05,.06,'highpass',5000,null,1,.25+Math.random()*.5)},
+  crackle(){noise(.04,.03,'highpass',3000,null,1)}
+};
+setInterval(()=>{if(phase==='play'&&Math.random()<.5)SND.crackle()},420);
 
-    function restartGame() {
-      closeEndingToFreePlay();
-      currentStage = 0;
-      currentIdx = 0;
-      added = [];
-      discovered.clear();
-      document.getElementById("codexList").textContent = "尚未發現額外化合物（可嘗試 O₂、H₂、CO₂、CH₄、HCl 等組合）。";
-      document.getElementById("potionLiquid").style.background = "#38bdf8";
-      document.getElementById("potionLiquid").style.boxShadow = "0 0 20px #38bdf8";
-      document.getElementById("statusBanner").innerHTML = "課程已重新開始，請調配第一關配方：<b>H + H + O = H₂O</b>";
-      renderShelf();
-      updateStageUI();
-      replayIntro();
-    }
+/* ================= 粒子 ================= */
+const cv=$('fx'),cx=cv.getContext('2d');let P=[],fwOn=false,fwT=0,raf=0;
+function fit(){const d=Math.min(2,devicePixelRatio||1);cv.width=innerWidth*d;cv.height=innerHeight*d;cx.setTransform(d,0,0,d,0,0)}
+fit();addEventListener('resize',fit);
+function emit(o){P.push(Object.assign({vx:0,vy:0,g:0,drag:1,r:3,grow:0,life:1,t:0,k:'dot',c:'#fff'},o));if(!raf)raf=requestAnimationFrame(loop)}
+function loop(ts){
+  cx.clearRect(0,0,innerWidth,innerHeight);
+  if(fwOn&&ts-fwT>420){fwT=ts;rocket()}
+  P=P.filter(p=>{p.t+=1/60;if(p.t>=p.life){p.die&&p.die(p);return false}p.vx*=p.drag;p.vy=p.vy*p.drag+p.g;p.x+=p.vx;p.y+=p.vy;p.r+=p.grow;return true});
+  for(const p of P){const a=1-p.t/p.life;
+    if(p.k==='smoke'){cx.globalCompositeOperation='source-over';cx.globalAlpha=a*.55;cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill()}
+    else{cx.globalCompositeOperation='lighter';cx.globalAlpha=a;cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x,p.y,p.r*(p.k==='spark'?a:1),0,7);cx.fill();
+      if(p.k!=='dot'){cx.strokeStyle=p.c;cx.lineWidth=p.r*.6;cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(p.x-p.vx*3,p.y-p.vy*3);cx.stroke()}}}
+  cx.globalAlpha=1;cx.globalCompositeOperation='source-over';
+  raf=(P.length||fwOn)?requestAnimationFrame(loop):0;
+}
+function mouth(){const r=$('liquid').getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2,w:r.width}}
+function bubbles(n,c){const m=mouth();for(let i=0;i<n;i++)emit({x:m.x+(Math.random()-.5)*m.w*.8,y:m.y,vx:(Math.random()-.5)*1.5,vy:-2-Math.random()*4,g:.04,r:2+Math.random()*5,life:.8+Math.random()*.8,c})}
+function smoke(){const m=mouth();for(let i=0;i<46;i++){const a=Math.random()*Math.PI*2,s=1+Math.random()*6;emit({k:'smoke',x:m.x,y:m.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s*.6-2,drag:.96,g:-.03,r:10+Math.random()*14,grow:.9,life:1.6+Math.random(),c:['#2b2523','#3f3835','#5a2b22'][i%3]})}
+  for(let i=0;i<40;i++){const a=Math.random()*Math.PI*2,s=4+Math.random()*9;emit({k:'spark',x:m.x,y:m.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,drag:.95,g:.15,r:2.5,life:.9,c:'#ff7a3a'})}}
+function sparkle(c){const m=mouth();for(let i=0;i<70;i++){const a=-Math.PI/2+(Math.random()-.5)*1.2,s=4+Math.random()*10;emit({k:'spark',x:m.x+(Math.random()-.5)*60,y:m.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,drag:.97,g:.08,r:2+Math.random()*2,life:1.2+Math.random()*.6,c:i%3?c:'#fff6d0'})}}
+function rocket(){const x=innerWidth*(.15+Math.random()*.7),cols=['#ffd36a','#7fd3ff','#ff7ab6','#a8ff7a','#c9a6ff','#fff'];const c=pickOne(cols);
+  emit({k:'rocket',x,y:innerHeight,vx:(Math.random()-.5)*2,vy:-(9+Math.random()*5),g:.12,r:2.4,life:.9+Math.random()*.4,c,die:p=>{SND.pop();for(let i=0;i<64;i++){const a=i/64*Math.PI*2,s=2+Math.random()*4.5;emit({k:'spark',x:p.x,y:p.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,drag:.975,g:.05,r:2.2,life:1.3+Math.random()*.6,c:Math.random()<.2?'#fff':c})}}})}
 
-    function spawnParticles(mode, color = "#fde08d") {
-      const layer = document.getElementById("fxLayer");
-      const count = mode === "explosion" ? 26 : mode === "success" ? 24 : 14;
-      for (let i = 0; i < count; i++) {
-        const p = document.createElement("div");
-        p.className = "particle";
-        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-        if (mode === "mixing") {
-          const tx = (Math.random() - 0.5) * 130;
-          const ty = -55 - Math.random() * 100;
-          const size = 6 + Math.random() * 8;
-          p.style.width = size + "px";
-          p.style.height = size + "px";
-          p.style.background = i % 2 === 0 ? "#fde08d" : "#38bdf8";
-          p.style.boxShadow = "0 0 10px #fde08d";
-          p.style.setProperty("--tx", tx + "px");
-          p.style.setProperty("--ty", ty + "px");
-          p.style.setProperty("--dur", (0.7 + Math.random() * 0.5) + "s");
-        } else if (mode === "success") {
-          const dist = 80 + Math.random() * 120;
-          const tx = Math.cos(angle) * dist;
-          const ty = Math.sin(angle) * dist - 25;
-          const size = 7 + Math.random() * 9;
-          p.style.width = size + "px";
-          p.style.height = size + "px";
-          p.style.background = i % 2 === 0 ? color : "#fde08d";
-          p.style.boxShadow = `0 0 14px ${color}`;
-          p.style.setProperty("--tx", tx + "px");
-          p.style.setProperty("--ty", ty + "px");
-          p.style.setProperty("--dur", (0.85 + Math.random() * 0.45) + "s");
-        } else if (mode === "explosion") {
-          const dist = 60 + Math.random() * 150;
-          const tx = Math.cos(angle) * dist;
-          const ty = Math.sin(angle) * dist - 20;
-          const isSmoke = i % 2 === 0;
-          const size = isSmoke ? (24 + Math.random() * 26) : (8 + Math.random() * 10);
-          p.style.width = size + "px";
-          p.style.height = size + "px";
-          p.style.background = isSmoke ? "rgba(45, 25, 65, 0.88)" : "#fb923c";
-          p.style.boxShadow = isSmoke ? "0 0 16px rgba(0,0,0,0.8)" : "0 0 16px #ef4444";
-          p.style.setProperty("--tx", tx + "px");
-          p.style.setProperty("--ty", ty + "px");
-          p.style.setProperty("--sc", isSmoke ? "1.6" : "0.2");
-          p.style.setProperty("--dur", (0.75 + Math.random() * 0.5) + "s");
-        }
-        layer.appendChild(p);
-        setTimeout(() => p.remove(), 1400);
-      }
-    }
+/* ================= 魔法陣 ================= */
+function ring(R,col,glyphs){let s=`<circle r="${R}" fill="none" stroke="${col}" stroke-width="4"/><circle r="${R-26}" fill="none" stroke="${col}" stroke-width="2"/><circle r="${R-8}" fill="none" stroke="${col}" stroke-width="10" stroke-dasharray="2 14" opacity=".8"/>`;
+  glyphs.forEach((g,i)=>{const a=i/glyphs.length*Math.PI*2,x=(Math.cos(a)*(R-16)).toFixed(1),y=(Math.sin(a)*(R-16)).toFixed(1);s+=`<text x="${x}" y="${y}" fill="${col}" font-size="15" font-family="Cinzel,serif" text-anchor="middle" dominant-baseline="central" transform="rotate(${(a*180/Math.PI+90).toFixed(1)} ${x} ${y})">${g}</text>`});
+  const r2=R-30,pts=k=>[0,1,2].map(i=>{const a=k+i*Math.PI*2/3;return`${(Math.cos(a)*r2).toFixed(1)},${(Math.sin(a)*r2).toFixed(1)}`}).join(' ');
+  return s+`<polygon points="${pts(-Math.PI/2)}" fill="none" stroke="${col}" stroke-width="2.5"/><polygon points="${pts(Math.PI/2)}" fill="none" stroke="${col}" stroke-width="2.5"/><circle r="${r2*.45}" fill="none" stroke="${col}" stroke-width="2"/>`}
+$('ringA').innerHTML=ring(190,'#ffc23d','ΑΒΓΔΘΛΞΠΣΦΨΩΑΒΓΔΘΛΞΠΣΦΨΩ'.split(''));
+$('ringB').innerHTML=ring(120,'#3db8ff','ΩΨΦΣΠΞΛΘΔΓΒΑΩΨΦΣ'.split(''));
+$('bubbles').innerHTML=Array.from({length:9},(_,i)=>`<circle class="bub" cx="${110+i*22}" cy="${170+(i%3)*4}" r="${3+(i*7)%6}" style="animation-delay:${(i*.37)%2.4}s"/>`).join('');
 
-    function triggerPotionSuccessFX(formula, subtitle, color) {
-      playMagicSound("success");
-      spawnParticles("success", color);
-      const beam = document.getElementById("lightBeam");
-      beam.classList.remove("shoot");
-      void beam.offsetWidth;
-      beam.classList.add("shoot");
+/* ================= 畫面 ================= */
+const vialSvg=(c,fill)=>`<svg class="vial" viewBox="0 0 22 30" style="--c:${c}"><rect x="8" y="1" width="6" height="4" fill="#8a5a22"/><path d="M8 5h6v6l6 12a4 4 0 0 1-4 6H6a4 4 0 0 1-4-6l6-12z" fill="${fill?c:'#ffffff14'}" stroke="#e8b85c" stroke-width="1.2"/></svg>`;
+function renderTop(){
+  const done=mode==='free'?3:level;
+  $('vials').innerHTML=LV.map((l,i)=>vialSvg(l.c,i<done)).join('');
+  [...$('vials').children].forEach((v,i)=>{v.classList.toggle('done',i<done);v.classList.toggle('cur',i===level&&mode==='lesson')});
+  $('lessonTag').textContent=mode==='free'?'自由探索':`魔藥學 · ${LV[level].tag}`;
+}
+function renderQuest(){
+  if(mode==='free'){$('quest').innerHTML='<h2>自由探索</h2><div class="rc">任意組合，聆聽坩堝的回應</div>';return}
+  const l=LV[level];$('quest').innerHTML=`<h2>${l.n}</h2><div class="rc">${l.rc.map(sub).join(' + ')}</div>`}
+function renderSel(anim){const e=EL[sel];$('orb').style.setProperty('--c',e.c);$('orb').textContent=e.s;$('pname').textContent=`${e.n} ${e.s}`;
+  if(anim){const o=$('orb');o.classList.remove('swap','fly');void o.offsetWidth;o.classList.add('swap')}}
+const hasBase=()=>mode==='lesson'&&LV[level].base;
+function renderTray(){
+  const parts=[];if(hasBase())parts.push('<span class="chip base"><span>H<sub>2</sub>O</span></span>');
+  items.forEach(s=>parts.push(`<span class="chip" style="--c:${ELC[s]}">${s}</span>`));
+  $('tray').innerHTML=parts.join('<span class="plus">+</span>');
+  setLiq(parts.length?mixColor():'#24443a')}
+function mixColor(){const cs=items.map(s=>ELC[s]);if(hasBase())cs.push('#4fb8ee');let r=0,g=0,b=0;cs.forEach(c=>{r+=parseInt(c.slice(1,3),16);g+=parseInt(c.slice(3,5),16);b+=parseInt(c.slice(5,7),16)});const k=cs.length*1.5;return`rgb(${r/k|0},${g/k|0},${b/k|0})`}
+function setLiq(c){document.documentElement.style.setProperty('--liq',c)}
+function renderAll(){renderTop();renderQuest();renderSel();renderTray()}
+const flask=c=>`<svg viewBox="0 0 64 84"><rect x="24" y="2" width="16" height="10" rx="3" fill="#8a5a22"/><path d="M26 12h12v16l18 34a10 10 0 0 1-9 14H17a10 10 0 0 1-9-14l18-34z" fill="#ffffff55" stroke="#5a3d16" stroke-width="3"/><path d="M14 52h36l6 10a10 10 0 0 1-9 14H17a10 10 0 0 1-9-14z" fill="${c}"/><circle cx="24" cy="62" r="3" fill="#fff9"/><circle cx="36" cy="68" r="2" fill="#fff9"/></svg>`;
+const chipHtml=(s,st='')=>s==='H2O'?`<span class="chip base" style="${st}"><span>H<sub>2</sub>O</span></span>`:`<span class="chip" style="--c:${ELC[s]};${st}">${s}</span>`;
 
-      const card = document.getElementById("potionRevealCard");
-      document.getElementById("revealTitle").textContent = formula;
-      document.getElementById("revealTitle").style.color = color;
-      document.getElementById("revealSub").textContent = subtitle;
-      card.classList.remove("show");
-      void card.offsetWidth;
-      card.classList.add("show");
-    }
+/* ================= 字幕與過場 ================= */
+let typing=null,waiter=null;
+function typeInto(el,text,speed=42){return new Promise(res=>{el.textContent='';let i=0;
+  const fin=()=>{clearInterval(t);el.textContent=text;typing=null;res()};
+  const t=setInterval(()=>{el.textContent=text.slice(0,++i);if(i%3===0)SND.type();if(i>=text.length)fin()},speed);typing=fin})}
+function waitAdvance(ms){return new Promise(res=>{const t=setTimeout(done,ms);function done(){clearTimeout(t);waiter=null;res()}waiter=done})}
+function advance(){if(typing)typing();else if(waiter)waiter()}
+let subT=0;
+async function say(text,ms=3400){const s=$('sub');s.classList.add('show');clearTimeout(subT);await typeInto($('subT'),text,34);subT=setTimeout(()=>s.classList.remove('show'),ms)}
+async function cinema(lines){
+  phase='cine';const c=$('cine');c.classList.add('show');await sleep(60);c.classList.add('on');await sleep(700);
+  for(const ln of lines){
+    $('cWho').textContent=ln.w||'';const p=$('cTxt');p.className=ln.w?'':'narr';
+    await typeInto(p,ln.w?`「${ln.t}」`:ln.t);
+    p.insertAdjacentHTML('beforeend','<span class="more on"></span>');
+    await waitAdvance(2400+ln.t.length*60);
+  }
+  c.classList.remove('on');await sleep(500);c.classList.remove('show');$('cTxt').textContent='';
+}
+async function lessonIntro(i){
+  phase='cine';const l=LV[i],sc=$('scroll');
+  $('sTag').textContent=l.tag;$('sName').textContent=l.n;$('sF').innerHTML=sub(l.f);$('sTxt').textContent='';$('sRc').innerHTML='';
+  sc.classList.add('show');await sleep(50);SND.scroll();sc.classList.add('open');await sleep(1000);
+  await typeInto($('sTxt'),`「${l.say}」`);
+  $('sRc').innerHTML=l.rc.map((s,k)=>chipHtml(s,`animation-delay:${k*.25}s`)).join('<span class="plus">+</span>');
+  l.rc.forEach((_,k)=>setTimeout(SND.tick,k*250));
+  await waitAdvance(5200);
+  sc.classList.remove('open');SND.scroll();await sleep(900);sc.classList.remove('show');
+  renderAll();phase='play';SND.gong();idleReset();
+}
 
-    function triggerExplosionFX() {
-      playMagicSound("boom");
-      spawnParticles("explosion");
+/* ================= 遊戲動作 ================= */
+function pick(i){sel=((i%5)+5)%5;renderSel(true);SND.tick()}
+function add(){
+  if(busy||phase!=='play')return;
+  if(items.length>=MAX){say(STORY.full);return}
+  const e=EL[sel];const o=$('orb'),or=o.getBoundingClientRect(),m=mouth();
+  o.style.setProperty('--dx',(m.x-or.left-or.width/2)+'px');o.style.setProperty('--dy',(m.y-or.top-or.height/2)+'px');
+  o.classList.remove('swap','fly');void o.offsetWidth;o.classList.add('fly');
+  setTimeout(()=>{items.push(e.s);renderTray();SND.add();bubbles(10,e.c);o.classList.remove('fly');renderSel(true)},480);
+  idleReset();
+}
+async function mix(){
+  if(busy||phase!=='play')return;
+  if(!items.length){say(STORY.empty);return}
+  busy=true;idleReset();$('stage').classList.add('mixing');SND.whoosh();
+  const iv=setInterval(()=>bubbles(6,getComputedStyle(document.documentElement).getPropertyValue('--liq').trim()||'#9fd8ff'),110);
+  await sleep(1500);clearInterval(iv);$('stage').classList.remove('mixing');
+  await resolve();busy=false;idleReset();
+}
+async function resolve(){
+  const got=count(items);
+  if(mode==='lesson'){
+    const L=LV[level];
+    if(same(got,L.a))return success(L);
+    const bp=!L.base&&BY.slice(0,9).find(b=>same(b.a,got));
+    if(bp)return side(bp);
+    return fail();
+  }
+  const bp=BY.find(b=>same(b.a,got));return bp?side(bp,true):fail();
+}
+async function showCard(p,tag,ms){const el=$('card');el.style.setProperty('--pc',p.c);el.innerHTML=`${flask(p.c)}<div><div class="t">${tag}</div><b>${p.n}</b><div class="f">${sub(p.f)}</div></div>`;el.classList.add('show');await sleep(ms);el.classList.remove('show');await sleep(300)}
+function pillar(c){const m=mouth(),d=document.createElement('div');d.className='pillar';d.style.cssText=`left:${m.x}px;height:${m.y}px;--pc:${c}`;document.body.appendChild(d);setTimeout(()=>d.remove(),2300)}
+async function success(L){
+  setLiq(L.c);pillar(L.c);sparkle(L.c);SND.win();say(pickOne(STORY.win));
+  await showCard({...L,n:L.n},`${L.tag} · 完成`,3000);items=[];
+  if(level<LV.length-1){level++;renderTop();await lessonIntro(level)}
+  else{renderTop();renderTray();await cinema(STORY.ending);showCert()}
+}
+async function side(p,free){setLiq(p.c);sparkle(p.c);SND.find();say(free?`${p.n}。坩堝回應了你。`:pickOne(STORY.side));await showCard(p,free?'熬製成功':'意外的發現',2400);items=[];renderTray()}
+async function fail(){
+  const a=$('app');a.classList.remove('quake');void a.offsetWidth;a.classList.add('quake');
+  const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
+  const m=mouth(),w=document.createElement('div');w.className='wave';w.style.left=m.x+'px';w.style.top=m.y+'px';document.body.appendChild(w);setTimeout(()=>w.remove(),950);
+  smoke();SND.boom();setLiq('#2a1c18');say(pickOne(STORY.fail));
+  await sleep(1400);items=[];renderTray();
+}
+let idleT=0;function idleReset(){clearTimeout(idleT);idleT=setTimeout(()=>{if(phase==='play'&&!busy&&mode==='lesson')say(LV[level].hint)},25000)}
 
-      const flash = document.getElementById("flashOverlay");
-      flash.classList.add("boom");
-      setTimeout(() => flash.classList.remove("boom"), 380);
+/* ================= 結業 ================= */
+function showCert(){
+  phase='cert';
+  $('bottles').innerHTML=LV.map(l=>`<div class="bt">${flask(l.c)}<span>${sub(l.f)}</span><small>${l.n}</small></div>`).join('');
+  const d=new Date();$('today').textContent=`${d.getFullYear()} 年 ${d.getMonth()+1} 月 ${d.getDate()} 日`;
+  $('cert').classList.add('show');fwOn=true;if(!raf)raf=requestAnimationFrame(loop);SND.win();
+}
+function hideCert(){$('cert').classList.remove('show');fwOn=false}
+$('bRestart').onclick=async()=>{hideCert();mode='lesson';level=0;items=[];renderAll();await lessonIntro(0)};
+$('bFree').onclick=()=>{hideCert();mode='free';items=[];renderAll();phase='play';say(STORY.free)};
 
-      const app = document.getElementById("appRoot");
-      app.classList.remove("screen-shake");
-      void app.offsetWidth;
-      app.classList.add("screen-shake");
+/* ================= 開場 ================= */
+async function openDoors(){
+  const it=$('intro');if(it.classList.contains('open'))return;
+  A();SND.door();it.classList.add('open');await sleep(2500);it.classList.add('gone');
+  await cinema(STORY.prologue);
+  if(mode==='free'){phase='play';return}
+  await lessonIntro(level);
+}
+$('bEnter').onclick=openDoors;
+$('bReplay').onclick=()=>{if(phase==='cine')return;hideCert();phase='doors';const it=$('intro');it.classList.remove('gone','open');$('bEnter').focus()};
+$('cine').onclick=advance;$('scroll').onclick=advance;
 
-      const sw1 = document.getElementById("shockwave1");
-      const sw2 = document.getElementById("shockwave2");
-      sw1.classList.remove("expand"); sw2.classList.remove("expand");
-      void sw1.offsetWidth;
-      sw1.classList.add("expand");
-      setTimeout(() => sw2.classList.add("expand"), 140);
+/* ================= 鍵盤（測試用） ================= */
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  const k=e.key;
+  if(phase==='doors'){if(k==='Enter'||k===' '){openDoors();e.preventDefault()}return}
+  if(phase==='cine'){if(k==='Enter'||k===' '){advance();e.preventDefault()}return}
+  if(phase!=='play')return;
+  if(k==='ArrowLeft'||k==='ArrowUp'){pick(sel+4);e.preventDefault()}
+  else if(k==='ArrowRight'||k==='ArrowDown'){pick(sel+1);e.preventDefault()}
+  else if(k==='Enter'){add();e.preventDefault()}
+  else if(k===' '){mix();e.preventDefault()}
+  else if(k==='Backspace'){if(!busy&&items.length){items=[];renderTray()}e.preventDefault()}
+});
+function setMute(m){muted=m;store.set('pl_mute',m?'1':'0');$('sw').style.opacity=m?0:1;$('bSound').style.opacity=m?.6:1}
+$('bSound').onclick=()=>{setMute(!muted);if(!muted){A();SND.tick()}};setMute(muted);
 
-      const badge = document.getElementById("boomBadge");
-      badge.classList.remove("show");
-      void badge.offsetWidth;
-      badge.classList.add("show");
-    }
+/* ================= 魔杖訊號（MQTT） ================= */
+const CFG={url:store.get('pl_url','wss://broker.emqx.io:8084/mqtt'),topic:store.get('pl_topic','hogwarts/pinxian/potions')};
+let client=null;
+function net(st){$('net').className='dot '+st}
+function connect(){
+  if(!window.mqtt){net('off');return}
+  try{client&&client.end(true)}catch(e){}
+  net('wait');
+  client=mqtt.connect(CFG.url,{clientId:'potions_'+Math.random().toString(16).slice(2,10),clean:true,reconnectPeriod:3000,connectTimeout:8000});
+  client.on('connect',()=>{client.subscribe(CFG.topic,{qos:0});net('on')});
+  client.on('reconnect',()=>net('wait'));client.on('offline',()=>net('off'));client.on('error',()=>net('off'));
+  client.on('message',(t,buf)=>handle(buf.toString()));
+}
+// 指令：PREV / NEXT / ADD / SHAKE，可帶編號同步，例如 NEXT:2、ADD:2
+function handle(raw){
+  let s=String(raw).trim(),cmd=s,arg=null;
+  if(s.startsWith('{')){try{const o=JSON.parse(s);cmd=String(o.cmd??o.action??'');arg=o.idx??o.el??null}catch(e){return}}
+  else if(s.includes(':')){[cmd,arg]=s.split(':')}
+  cmd=cmd.trim().toUpperCase();
+  if(arg!=null&&String(arg).trim()!==''){const a=String(arg).trim();const i=/^\d+$/.test(a)?+a:EL.findIndex(e=>e.s.toUpperCase()===a.toUpperCase());
+    if(i>=0&&i<5&&i!==sel&&!$('orb').classList.contains('fly')){sel=i;renderSel(true)}}
+  if(phase==='doors'){if(cmd==='ADD'||cmd==='SHAKE')openDoors();return}
+  if(phase==='cine'){if(cmd==='ADD'||cmd==='SHAKE')advance();return}
+  if(phase!=='play')return;
+  if(cmd==='PREV'){if(arg==null)pick(sel+4);else SND.tick()}
+  else if(cmd==='NEXT'){if(arg==null)pick(sel+1);else SND.tick()}
+  else if(cmd==='ADD')add();
+  else if(cmd==='SHAKE')mix();
+}
+const lib=$('mqttLib');if(window.mqtt)connect();else{lib.addEventListener('load',connect);lib.addEventListener('error',()=>net('off'))}
+$('bCfg').onclick=()=>{$('cUrl').value=CFG.url;$('cTopic').value=CFG.topic;$('cfg').classList.add('show');$('cUrl').focus()};
+$('cCancel').onclick=()=>$('cfg').classList.remove('show');
+$('cfgF').addEventListener('submit',e=>{e.preventDefault();CFG.url=$('cUrl').value.trim()||CFG.url;CFG.topic=$('cTopic').value.trim()||CFG.topic;store.set('pl_url',CFG.url);store.set('pl_topic',CFG.topic);$('cfg').classList.remove('show');connect()});
 
-    function enterClassroom() {
-      const overlay = document.getElementById("introOverlay");
-      playMagicSound("door");
-      overlay.classList.add("opening");
-      setTimeout(() => overlay.classList.add("hidden"), 1250);
-    }
-
-    function replayIntro() {
-      const overlay = document.getElementById("introOverlay");
-      overlay.classList.remove("hidden", "opening");
-    }
-
-    const ELEMENTS = [
-      { sym: "C",  name: "碳 Carbon",     color: "#facc15" },
-      { sym: "O",  name: "氧 Oxygen",     color: "#f87171" },
-      { sym: "H",  name: "氫 Hydrogen",   color: "#38bdf8" },
-      { sym: "Cl", name: "氯 Chlorine",   color: "#4ade80" },
-      { sym: "Na", name: "鈉 Sodium",     color: "#c084fc" }
-    ];
-
-    const STAGES = [
-      {
-        title: "關卡 1 / 3：純淨水源藥水",
-        formula: "H + H + O = H₂O",
-        hint: "加入 2 個 H 與 1 個 O，再搖晃混合。",
-        need: { H: 2, O: 1 },
-        hasWaterBase: false,
-        shortFormula: "H₂O",
-        resultName: "純淨魔藥基底水",
-        liquidColor: "#38bdf8"
-      },
-      {
-        title: "關卡 2 / 3：結晶鹽水藥劑",
-        formula: "H₂O + Na + Cl = NaCl",
-        hint: "坩堝已有 H₂O 基底，再加入 1 個 Na 與 1 個 Cl 搖晃混合。",
-        need: { Na: 1, Cl: 1 },
-        hasWaterBase: true,
-        shortFormula: "NaCl",
-        resultName: "氯化鈉結晶藥劑",
-        liquidColor: "#c084fc"
-      },
-      {
-        title: "關卡 3 / 3：氣泡碳酸魔藥",
-        formula: "H₂O + C + O + O = H₂CO₃",
-        hint: "坩堝已有 H₂O 基底，再加入 1 個 C 與 2 個 O 搖晃混合。",
-        need: { C: 1, O: 2 },
-        hasWaterBase: true,
-        shortFormula: "H₂CO₃",
-        resultName: "氣泡碳酸魔藥",
-        liquidColor: "#facc15"
-      }
-    ];
-
-    const SIDE_RECIPES = {
-      "O:2":      { formula: "O₂",   name: "氧氣魔霧" },
-      "H:2":      { formula: "H₂",   name: "輕飄氫氣" },
-      "O:3":      { formula: "O₃",   name: "雷電臭氧" },
-      "C:1,O:2":  { formula: "CO₂",  name: "乾冰二氧化碳" },
-      "C:1,H:4":  { formula: "CH₄",  name: "沼澤甲烷氣" },
-      "H:2,O:2":  { formula: "H₂O₂", name: "發泡雙氧水" },
-      "Cl:1,Na:1":{ formula: "NaCl", name: "無水氯化鈉結晶" },
-      "Cl:1,H:1": { formula: "HCl",  name: "強酸氯化氫" },
-      "C:1,O:1":  { formula: "CO",   name: "一氧化碳" },
-      "Cl:2":     { formula: "Cl₂",  name: "黃綠氯氣" }
-    };
-
-    let currentIdx = 0;
-    let currentStage = 0;
-    let added = [];
-    let isMixing = false;
-    let discovered = new Set();
-    let mqttClient = null;
-
-    function selectElementByIndex(i) {
-      currentIdx = i;
-      renderShelf();
-    }
-
-    function renderShelf() {
-      const shelf = document.getElementById("elemShelf");
-      shelf.innerHTML = ELEMENTS.map((el, i) => `
-        <div class="elem-item ${i === currentIdx ? "selected" : ""}" onclick="selectElementByIndex(${i})">
-          <div>
-            <span class="elem-badge" style="color:${el.color}">${el.sym}</span>
-            <span style="font-size:0.88rem;">${el.name}</span>
-          </div>
-          <span style="font-size:0.75rem; color:#9e92b0;">#${i}</span>
-        </div>
-      `).join("");
-    }
-
-    function renderChips() {
-      const box = document.getElementById("addedChips");
-      const baseTag = STAGES[currentStage]?.hasWaterBase
-        ? `<span class="chip" style="border-color:#38bdf8; color:#7dd3fc;">H₂O 基底</span>` : "";
-      const itemTags = added.map(sym => `<span class="chip">${sym}</span>`).join("");
-      box.innerHTML = baseTag + itemTags;
-    }
-
-    function updateStageUI() {
-      [0, 1, 2].forEach(i => {
-        const pill = document.getElementById("pill" + (i + 1));
-        pill.className = "stage-pill" + (i < currentStage ? " done" : i === currentStage ? " active" : "");
-      });
-      if (currentStage >= STAGES.length) {
-        document.getElementById("stageTitle").textContent = "已通過全部魔藥學課程";
-        document.getElementById("stageFormula").textContent = "H₂O → NaCl → H₂CO₃ 全部完成";
-        document.getElementById("stageHint").textContent = "你已掌握所有魔藥調配技巧，可繼續自由實驗各種化合物。";
-        renderChips();
-        return;
-      }
-      const st = STAGES[currentStage];
-      document.getElementById("stageTitle").textContent = st.title;
-      document.getElementById("stageFormula").textContent = st.formula;
-      document.getElementById("stageHint").textContent = st.hint;
-      renderChips();
-    }
-
-    function prevElement() { currentIdx = (currentIdx + 4) % 5; renderShelf(); }
-    function nextElement() { currentIdx = (currentIdx + 1) % 5; renderShelf(); }
-
-    function addCurrentElement() {
-      if (isMixing) return;
-      const el = ELEMENTS[currentIdx];
-      added.push(el.sym);
-      renderChips();
-      document.getElementById("statusBanner").innerHTML = `已投入元素 <b style="color:${el.color}">${el.sym}</b>，準備好後請搖晃混合。`;
-    }
-
-    function clearCauldron() {
-      if (isMixing) return;
-      added = [];
-      renderChips();
-      document.getElementById("statusBanner").textContent = "坩堝已清空，請重新選擇並投入元素。";
-    }
-
-    function countMap(arr) {
-      const m = {};
-      arr.forEach(x => m[x] = (m[x] || 0) + 1);
-      return m;
-    }
-
-    function isSameMap(a, b) {
-      const ka = Object.keys(a), kb = Object.keys(b);
-      if (ka.length !== kb.length) return false;
-      return ka.every(k => a[k] === b[k]);
-    }
-
-    function shakeMix() {
-      if (isMixing) return;
-      if (added.length === 0) {
-        document.getElementById("statusBanner").textContent = "坩堝裡還沒有加入新元素，請先加入元素。";
-        return;
-      }
-      isMixing = true;
-      playMagicSound("mix");
-      const wrap = document.getElementById("cauldronWrap");
-      const ring = document.getElementById("magicRing");
-      const ringIn = document.getElementById("magicRingInner");
-      wrap.classList.add("shaking");
-      ring.classList.add("active");
-      ringIn.classList.add("active");
-      spawnParticles("mixing");
-      const bubbleTimer = setInterval(() => spawnParticles("mixing"), 420);
-
-      document.getElementById("statusBanner").textContent = "魔法陣啟動中，正在融合元素...";
-
-      setTimeout(() => {
-        clearInterval(bubbleTimer);
-        wrap.classList.remove("shaking");
-        ring.classList.remove("active");
-        ringIn.classList.remove("active");
-        isMixing = false;
-
-        const counts = countMap(added);
-        const st = STAGES[currentStage];
-
-        if (st && isSameMap(counts, st.need)) {
-          document.getElementById("potionLiquid").style.background = st.liquidColor;
-          document.getElementById("potionLiquid").style.boxShadow = `0 0 26px ${st.liquidColor}`;
-          triggerPotionSuccessFX(st.shortFormula, st.resultName, st.liquidColor);
-          document.getElementById("statusBanner").innerHTML = `調配成功，合成了 <b>${st.shortFormula}（${st.resultName}）</b>`;
-          added = [];
-          currentStage++;
-          updateStageUI();
-
-          if (currentStage >= STAGES.length) {
-            setTimeout(showEndingAnimation, 1650);
-          }
-          return;
-        }
-
-        const key = Object.keys(counts).sort().map(k => `${k}:${counts[k]}`).join(",");
-        if (!st?.hasWaterBase && SIDE_RECIPES[key]) {
-          const item = SIDE_RECIPES[key];
-          const label = `${item.formula}（${item.name}）`;
-          discovered.add(label);
-          document.getElementById("codexList").innerHTML = Array.from(discovered).map(x => `• ${x}`).join("<br>");
-          triggerPotionSuccessFX(item.formula, `副產物：${item.name}`, "#38bdf8");
-          document.getElementById("statusBanner").innerHTML = `調配出副產物 <b>${label}</b>，已收錄至發現記錄。`;
-          added = [];
-          renderChips();
-          return;
-        }
-
-        triggerExplosionFX();
-        document.getElementById("statusBanner").innerHTML = `<b>配方比例不對發生爆炸</b>，坩堝已清空，請重新調配。`;
-        added = [];
-        renderChips();
-      }, 1350);
-    }
-
-    function handleCommand(raw) {
-      const cmd = raw.trim().toUpperCase();
-      document.getElementById("lastCmdBox").innerHTML = `已接收無線訊號（最近指令：<b style="color:#4ade80;">${cmd}</b>）`;
-      if (cmd === "PREV") prevElement();
-      else if (cmd === "NEXT") nextElement();
-      else if (cmd === "ADD") addCurrentElement();
-      else if (cmd === "SHAKE") shakeMix();
-    }
-
-    function reconnectMqtt() {
-      if (typeof mqtt === "undefined") {
-        setTimeout(reconnectMqtt, 500);
-        return;
-      }
-      if (mqttClient) {
-        try { mqttClient.end(true); } catch (e) {}
-      }
-      const topic = document.getElementById("topicInput").value.trim() || "hogwarts/pinxian/potions";
-      const dot = document.getElementById("mqttDot");
-      dot.style.color = "#facc15";
-      dot.textContent = "● 連線中";
-
-      mqttClient = mqtt.connect("wss://broker.emqx.io:8084/mqtt", {
-        clientId: "hogwarts_web_" + Math.random().toString(16).slice(2, 8),
-        clean: true,
-        reconnectPeriod: 3000
-      });
-
-      mqttClient.on("connect", () => {
-        dot.style.color = "#4ade80";
-        dot.textContent = "● 已連線";
-        mqttClient.subscribe(topic);
-      });
-
-      mqttClient.on("message", (t, payload) => {
-        handleCommand(payload.toString());
-      });
-
-      mqttClient.on("error", () => {
-        dot.style.color = "#f87171";
-        dot.textContent = "● 連線異常";
-      });
-    }
-
-    document.getElementById("cauldronWrap").addEventListener("click", shakeMix);
-    window.addEventListener("keydown", (e) => {
-      if (document.activeElement === document.getElementById("topicInput")) return;
-      if (e.key === "ArrowLeft") prevElement();
-      else if (e.key === "ArrowRight") nextElement();
-      else if (e.key === "Enter") addCurrentElement();
-      else if (e.code === "Space") { e.preventDefault(); shakeMix(); }
-    });
-
-    window.addEventListener("DOMContentLoaded", () => {
-      renderShelf();
-      updateStageUI();
-      reconnectMqtt();
-    });
-  </script>
+renderAll();
+window.potionHandle=handle;window.potionState=()=>({phase,level,mode,busy});
+}
+</script>
 </body>
 </html>
