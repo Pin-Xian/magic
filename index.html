@@ -49,9 +49,16 @@ sub{font-size:.62em;vertical-align:-.22em}
 /* 頂列 */
 .top{display:flex;align-items:center;gap:12px;padding:clamp(8px,1.6vh,16px) clamp(12px,2.4vw,28px)}
 .lesson{font:800 clamp(13px,1.9vh,16px) Cinzel,"Noto Serif TC";color:var(--gold);letter-spacing:.1em;white-space:nowrap}
-.vials{display:flex;gap:10px;margin:0 auto}
-.vial{width:22px;height:30px;opacity:.55;transition:opacity .5s,transform .5s}
-.vial.done{opacity:1;filter:drop-shadow(0 0 8px var(--c))}.vial.cur{opacity:1;transform:translateY(-2px)}
+.top{flex-wrap:wrap}
+.stage-bar{display:flex;align-items:center;gap:12px;margin:0 auto;width:min(100%,420px)}
+.prog{flex:1;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;height:10px;padding:2px;border-radius:999px;background:#0008;border:1px solid #ffffff22}
+.seg{border-radius:999px;background:#ffffff12;transition:background .6s,box-shadow .6s}
+.seg.done{background:var(--c);box-shadow:0 0 8px var(--c)}
+.seg.cur{background:linear-gradient(90deg,var(--gold),#e8b85c33);animation:segPulse 1.8s ease-in-out infinite}
+@keyframes segPulse{50%{opacity:.55}}
+.ptxt{font:800 13px Cinzel,"Noto Serif TC";color:var(--gold2);white-space:nowrap;letter-spacing:.06em}
+@media (max-width:900px){.stage-bar{order:3;width:100%}.icos{margin-left:auto}}
+@media (max-width:420px){.cap{font-size:12px;padding:3px 8px 3px 4px}}
 .icos{display:flex;gap:6px}
 .ico{position:relative;width:40px;height:40px;border-radius:50%;border:1px solid #ffffff22;background:#0007;display:grid;place-items:center}
 .ico svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -65,7 +72,7 @@ sub{font-size:.62em;vertical-align:-.22em}
 <div id="app">
 <div class="top">
   <span class="lesson" id="lessonTag">魔藥學</span>
-  <div class="vials" id="vials"></div>
+  <div class="stage-bar" id="stageBar"></div>
   <div class="icos">
     <button class="ico" id="bSound" aria-label="音效" title="音效"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="sw" d="M16 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
     <button class="ico" id="bReplay" aria-label="重播開場" title="重播開場"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v5h5"/></svg></button>
@@ -150,7 +157,7 @@ sub{font-size:.62em;vertical-align:-.22em}
 <style>
 .tray{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;min-height:clamp(52px,8vh,70px);padding:6px 12px calc(clamp(10px,2vh,20px) + env(safe-area-inset-bottom,0px))}
 .chip{display:inline-flex;align-items:center;justify-content:center;min-width:clamp(38px,5.6vh,50px);height:clamp(38px,5.6vh,50px);padding:0 9px;border-radius:999px;font:800 clamp(15px,2.2vh,19px) Cinzel;color:#10140f;background:radial-gradient(circle at 35% 30%,#fffa,var(--c) 50%,#0006 130%);box-shadow:0 0 14px var(--c);animation:pop .4s}
-.chip.base{border-radius:12px;background:linear-gradient(180deg,#c6ecff,#4fb8ee)}
+.chip.base{border-radius:12px;padding:0 14px;min-height:clamp(40px,6vh,52px);font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(15px,2.3vh,19px);background:linear-gradient(180deg,#fff,var(--c));box-shadow:0 0 14px var(--c)}
 @keyframes pop{from{transform:scale(.2) translateY(-60px);opacity:0}}
 .plus{color:var(--gold);font-weight:700}
 .chip small{font-size:.7em;margin-left:2px}
@@ -175,6 +182,8 @@ sub{font-size:.62em;vertical-align:-.22em}
 @keyframes quake{10%,50%,90%{transform:translate(-10px,4px) rotate(-.4deg)}30%,70%{transform:translate(10px,-5px) rotate(.4deg)}}
 .wave{position:fixed;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:6px solid #ff6a4a;pointer-events:none;z-index:32;animation:wave .9s ease-out forwards}
 @keyframes wave{to{transform:scale(28);opacity:0;border-width:1px}}
+.gas{position:fixed;z-index:33;pointer-events:none;transform:translate(-50%,-50%);font:900 34px Cinzel;color:#ffd6e8;text-shadow:0 0 16px #ff8ac0;animation:gasUp 2.2s ease-out forwards}
+@keyframes gasUp{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-260%) scale(1.2)}}
 .pillar{position:fixed;top:0;width:140px;margin-left:-70px;pointer-events:none;z-index:1;transform-origin:bottom;background:linear-gradient(90deg,transparent,var(--pc) 30%,#fff 50%,var(--pc) 70%,transparent);filter:blur(2px);animation:pillar 2.2s ease-out forwards;mix-blend-mode:screen}
 @keyframes pillar{0%{transform:scaleY(0) scaleX(.3);opacity:1}25%{transform:scaleY(1) scaleX(1);opacity:1}100%{transform:scaleY(1) scaleX(1.6);opacity:0}}
 .dlg{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:#000a;padding:16px}
@@ -184,6 +193,7 @@ sub{font-size:.62em;vertical-align:-.22em}
 .dlg label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
 .dlg input{min-height:44px;border-radius:10px;border:1px solid #2e4a3e;background:#0008;color:var(--ink);padding:0 12px;font:16px ui-monospace,monospace;width:100%}
 .dlg .row{display:flex;gap:8px;justify-content:flex-end}
+
 </style>
 <div class="sub" id="sub" aria-live="polite"><div class="face" id="face"></div><div><b>教授</b><p id="subT"></p></div></div>
 <canvas id="fx"></canvas>
@@ -277,14 +287,15 @@ sub{font-size:.62em;vertical-align:-.22em}
 /* 結業證書 */
 #cert{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:16px;background:radial-gradient(circle,#1b1430cc,#050308f2)}
 #cert.show{display:grid;animation:fade .6s}
-.paper{position:relative;z-index:33;width:min(100%,640px);text-align:center;padding:clamp(20px,4vh,40px) clamp(18px,4vw,44px);border-radius:6px;color:#2b1d0c;background:radial-gradient(ellipse at 50% 40%,#f8efd8,#e2cb9c 75%,#c9aa70);box-shadow:0 0 0 8px #3a2410,0 0 0 10px var(--gold),0 0 80px #e8b85c66;animation:unroll .9s cubic-bezier(.2,1.2,.3,1)}
+.paper{position:relative;z-index:33;width:min(100%,700px);max-height:calc(100dvh - 32px);overflow:auto;text-align:center;padding:clamp(20px,4vh,40px) clamp(18px,4vw,44px);border-radius:6px;color:#2b1d0c;background:radial-gradient(ellipse at 50% 40%,#f8efd8,#e2cb9c 75%,#c9aa70);box-shadow:0 0 0 8px #3a2410,0 0 0 10px var(--gold),0 0 80px #e8b85c66;animation:unroll .9s cubic-bezier(.2,1.2,.3,1)}
 @keyframes unroll{from{transform:scaleY(.05);opacity:0}}
 .paper h2{margin:0;font:900 clamp(30px,6vh,48px) "Noto Serif TC";letter-spacing:.2em;color:#4a2a08}
 .paper .en{font:800 13px Cinzel;letter-spacing:.3em;color:#7a5520}
 .paper>p{margin:10px auto;max-width:34em;font-size:clamp(14px,2vh,16px)}
-.bottles{display:flex;gap:clamp(12px,4vw,32px);justify-content:center;margin:14px 0}
-.bt{display:grid;justify-items:center;gap:2px;font-weight:700;font-size:14px}
-.bt svg{width:48px;height:64px}.bt small{font-size:12px;color:#6b4a1c}
+.bottles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,2vw,18px);justify-items:center;margin:14px 0}
+@media (max-width:520px){.bottles{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:12px}}
+.bt{display:grid;justify-items:center;gap:2px;font-weight:700;font-size:14px;text-align:center}
+.bt svg{width:clamp(38px,8vw,48px);height:auto;aspect-ratio:64/84}.bt small{font-size:12px;line-height:1.3;color:#6b4a1c}
 .seal{position:absolute;right:clamp(10px,3vw,24px);top:clamp(10px,3vh,24px);width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#d84a3a,#8a1a12);color:#ffd9c9;font:900 26px Cinzel;box-shadow:0 3px 8px #0007;transform:rotate(-12deg)}
 .sign{display:flex;justify-content:space-between;align-items:end;margin-top:14px;font-size:13px;color:#6b4a1c;text-align:left}
 .sign i{font:italic 600 20px Cinzel;color:#2b1d0c;display:block;border-bottom:1px solid #6b4a1c;padding:0 20px 2px 0}
@@ -293,7 +304,7 @@ sub{font-size:.62em;vertical-align:-.22em}
 <div id="cert"><div class="paper">
   <div class="en">Certificate of Potions</div>
   <h2>結業證書</h2>
-  <p>茲證明本學員已於地窖魔藥學實驗室完成全部三堂課程，以精準的比例與穩定的魔杖技巧，成功熬製下列魔藥：</p>
+  <p>茲證明本學員已於地窖魔藥學實驗室完成全部五堂課程，以精準的比例與穩定的魔杖技巧，成功熬製下列魔藥：</p>
   <div class="bottles" id="bottles"></div>
   <div class="sign"><span><i>Professor of Potions</i>魔藥學教授</span><span id="today" style="text-align:right"></span></div>
   <div class="seal">P</div>
@@ -341,13 +352,22 @@ sub{font-size:.62em;vertical-align:-.22em}
 const EL=[ // 與選材魔杖 idx 順序一致
   {s:'C',n:'碳',c:'#a6aec0'},{s:'O',n:'氧',c:'#ff8a6b'},{s:'H',n:'氫',c:'#9fd8ff'},{s:'Cl',n:'氯',c:'#b7e35a'},{s:'Na',n:'鈉',c:'#c9a6ff'}];
 const ELC=Object.fromEntries(EL.map(e=>[e.s,e.c]));
+// 五關酸鹼鹽進化鏈：base＝本關繼承的上一關產物，a＝本關需投入的元素
+const BASES={
+  H2O:{f:'H2O',label:'💧 H₂O 基底',c:'#38bdf8'},
+  H2CO3:{f:'H2CO3',label:'🫧 H₂CO₃ 基底',c:'#facc15'},
+  NaHCO3:{f:'NaHCO3',label:'🥄 NaHCO₃ 基底',c:'#e2e8f0'}};
 const LV=[
-  {tag:'第一堂課',f:'H2O',n:'純淨魔藥基底水',a:{H:2,O:1},base:false,rc:['H','H','O'],c:'#6fd0ff',
-   say:'所有魔藥都從水開始。兩份氫，一份氧——多一分都是災難。',d:'清澈得像月光下的湖面。',hint:'水……需要兩份氫、一份氧。'},
-  {tag:'第二堂課',f:'NaCl',n:'結晶鹽水藥劑',a:{Na:1,Cl:1},base:true,rc:['H2O','Na','Cl'],c:'#e6f4ff',
-   say:'基底水我已經替你備好。加入鈉與氯，熬出會結晶的鹽水。',d:'冷卻後，瓶底長出細小的鹽晶。',hint:'鈉一份，氯一份。別讓我說第三次。'},
-  {tag:'第三堂課',f:'H2CO3',n:'氣泡碳酸魔藥',a:{C:1,O:2},base:true,rc:['H2O','C','O','O'],c:'#f6e9a0',
-   say:'最後一瓶，要讓藥水自己跳舞。一份碳、兩份氧，喚醒裡面的氣泡。',d:'無數金色氣泡在瓶中跳舞。',hint:'碳一份，氧兩份。氣泡在等你。'}];
+  {tag:'第一堂課',f:'H2O',n:'純淨魔藥基底水',a:{H:2,O:1},base:null,rc:['H','H','O'],eq:'H + H + O = H₂O',c:'#38bdf8',
+   say:'所有魔藥都從水開始。兩份氫，一份氧——這是萬用溶劑的基底。',d:'煉製出所有藥水的萬用溶劑基底。',hint:'水……需要兩份氫、一份氧。'},
+  {tag:'第二堂課',f:'NaCl',n:'結晶生理食鹽水',a:{Na:1,Cl:1},base:'H2O',rc:['H2O','Na','Cl'],eq:'H₂O + Na + Cl = NaCl',c:'#c084fc',
+   say:'基底水已經在坩堝裡了。融入鈉與氯，讓它成為能導電的生理食鹽水。',d:'在純水中融入鈉與氯離子，轉化為導電生理食鹽水。',hint:'鈉一份，氯一份。別讓我說第三次。'},
+  {tag:'第三堂課',f:'H2CO3',n:'氣泡碳酸魔藥',a:{C:1,O:2},base:'H2O',rc:['H2O','C','O','O'],eq:'H₂O + C + O + O = H₂CO₃',c:'#facc15',
+   say:'重新取一份基底水，打入一份碳、兩份氧。這瓶碳酸，是接下來兩堂課的根基。',d:'在水中打入二氧化碳，轉化為微酸性的碳酸水，成為後續酸鹼反應的基底。',hint:'碳一份，氧兩份。氣泡在等你。'},
+  {tag:'第四堂課',f:'NaHCO3',n:'烘焙小蘇打魔藥',a:{Na:1},base:'H2CO3',rc:['H2CO3','Na'],eq:'H₂CO₃ + Na → NaHCO₃ + H↑',c:'#e2e8f0',gas:true,
+   say:'碳酸還留在坩堝裡。投入一份金屬鈉，讓它取代一個氫原子——小心逸出的氫氣。',d:'在碳酸水中投入金屬鈉進行酸鹼中和，取代一個氫原子並釋放氫氣，生成弱鹼性的小蘇打。',hint:'只要一份鈉。多一分，坩堝就會抗議。'},
+  {tag:'第五堂課',f:'Na2CO3',n:'結晶蘇打純鹼',a:{Na:1},base:'NaHCO3',rc:['NaHCO3','Na'],eq:'NaHCO₃ + Na → Na₂CO₃ + H↑',c:'#4ade80',gas:true,
+   say:'最後一步。再投入一份鈉，取代最後一個氫原子，讓它結晶成純鹼。',d:'在小蘇打中再次投入鈉取代最後一個氫原子，升級為高鹼性的結晶蘇打（純鹼）。',hint:'最後一個氫原子，交給一份鈉。'}];
 // 自由探索可合成的物質（依課程附件）。a＝原子數，cat＝圖冊分類
 const CATS=['單質氣體','水與氧化物','酸、鹼、鹽','碳氫化合物','有機化合物'];
 const BY=[
@@ -402,9 +422,9 @@ const STORY={
     {t:'石桌上的坩堝已經燒熱，空氣裡飄著薄荷與硫磺的氣味。'},
     {w:'教授',t:'安靜。魔藥學不需要揮舞魔杖的蠢舉動。'},
     {w:'教授',t:'它需要的，是精準——一滴都不能錯。'},
-    {w:'教授',t:'拿起你的兩支魔杖：一支選材，一支攪拌。今晚，你要熬出三瓶魔藥。'}],
+    {w:'教授',t:'拿起你的兩支魔杖：一支選材，一支攪拌。今晚，你要熬出五瓶魔藥——每一瓶，都是下一瓶的起點。'}],
   ending:[
-    {w:'教授',t:'……三瓶魔藥，一滴不差。'},
+    {w:'教授',t:'……五瓶魔藥，從一滴水到一撮純鹼，一步不差。'},
     {t:'教授的嘴角，幾乎看不出地動了一下。'},
     {w:'教授',t:'拿去吧。這是你應得的。別讓我後悔。'}],
   win:['……還算可以。','嗯。比例精準。','看來你沒把課本拿去墊桌腳。'],
@@ -517,24 +537,26 @@ $('bubbles').innerHTML=Array.from({length:9},(_,i)=>`<circle class="bub" cx="${1
 /* ================= 畫面 ================= */
 const vialSvg=(c,fill)=>`<svg class="vial" viewBox="0 0 22 30" style="--c:${c}"><rect x="8" y="1" width="6" height="4" fill="#8a5a22"/><path d="M8 5h6v6l6 12a4 4 0 0 1-4 6H6a4 4 0 0 1-4-6l6-12z" fill="${fill?c:'#ffffff14'}" stroke="#e8b85c" stroke-width="1.2"/></svg>`;
 function renderTop(){
-  const done=mode==='free'?3:level;
-  $('vials').innerHTML=LV.map((l,i)=>vialSvg(l.c,i<done)).join('');
-  [...$('vials').children].forEach((v,i)=>{v.classList.toggle('done',i<done);v.classList.toggle('cur',i===level&&mode==='lesson')});
+  const done=mode==='free'||phase==='cert'?LV.length:level;
+  const cur=mode==='lesson'&&phase!=='cert';
+  $('stageBar').innerHTML=`<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${LV.length}" aria-valuenow="${done}">`+
+    LV.map((l,i)=>`<i class="seg${i<done?' done':''}${cur&&i===level?' cur':''}" style="--c:${l.c}"></i>`).join('')+
+    `</div><span class="ptxt">${mode==='free'?'自由探索':phase==='cert'?'全部完成':`關卡 ${level+1} / ${LV.length}`}</span>`;
   $('lessonTag').textContent=mode==='free'?'自由探索':`魔藥學 · ${LV[level].tag}`;
 }
 function renderQuest(){
   if(mode==='free'){$('quest').innerHTML=`<h2>自由探索</h2><div class="rc">圖冊 ${[...dex].filter(f=>BY.some(b=>b.f===f)).length} / ${BY.length}</div>`;return}
-  const l=LV[level];$('quest').innerHTML=`<h2>${l.n}</h2><div class="rc">${l.rc.map(sub).join(' + ')}</div>`}
+  const l=LV[level];$('quest').innerHTML=`<h2>${l.n}</h2><div class="rc">${l.eq}</div>`}
 function renderSel(anim){const e=EL[sel];$('orb').style.setProperty('--c',e.c);$('orb').textContent=e.s;$('pname').textContent=`${e.n} ${e.s}`;
   if(anim){const o=$('orb');o.classList.remove('swap','fly');void o.offsetWidth;o.classList.add('swap')}}
-const hasBase=()=>mode==='lesson'&&LV[level].base;
+const hasBase=()=>mode==='lesson'&&LV[level].base?BASES[LV[level].base]:null;
 function renderTray(){
-  const parts=[];if(hasBase())parts.push('<span class="chip base"><span>H<sub>2</sub>O</span></span>');
+  const B=hasBase(),parts=[];if(B)parts.push(baseChip(B));
   if(items.length>8){const g=count(items);['C','H','O','Na','Cl'].filter(k=>g[k]).forEach(k=>parts.push(`<span class="chip" style="--c:${ELC[k]}">${k}<small>×${g[k]}</small></span>`))}
   else items.forEach(s=>parts.push(`<span class="chip" style="--c:${ELC[s]}">${s}</span>`));
   $('tray').innerHTML=parts.join('<span class="plus">+</span>');
-  setLiq(parts.length?mixColor():'#24443a')}
-function mixColor(){const cs=items.map(s=>ELC[s]);if(hasBase())cs.push('#4fb8ee');let r=0,g=0,b=0;cs.forEach(c=>{r+=parseInt(c.slice(1,3),16);g+=parseInt(c.slice(3,5),16);b+=parseInt(c.slice(5,7),16)});const k=cs.length*1.5;return`rgb(${r/k|0},${g/k|0},${b/k|0})`}
+  setLiq(items.length?mixColor():B?B.c:'#24443a')}
+function mixColor(){const cs=items.map(s=>ELC[s]);{const B=hasBase();if(B)cs.push(B.c,B.c)}let r=0,g=0,b=0;cs.forEach(c=>{r+=parseInt(c.slice(1,3),16);g+=parseInt(c.slice(3,5),16);b+=parseInt(c.slice(5,7),16)});const k=cs.length*1.5;return`rgb(${r/k|0},${g/k|0},${b/k|0})`}
 function setLiq(c){document.documentElement.style.setProperty('--liq',c)}
 function renderAll(){renderTop();renderQuest();renderSel();renderTray();renderBadge()}
 const known=()=>[...dex].filter(f=>BY.some(b=>b.f===f)).length;
@@ -553,7 +575,8 @@ $('bBook').onclick=openBook;$('bookX').onclick=closeBook;
 $('book').addEventListener('click',e=>{if(e.target.id==='book')closeBook()});
 $('bookReset').onclick=()=>{dex=new Set();store.set('pl_dex','[]');renderBadge();if(mode==='free')renderQuest();openBook()};
 const flask=c=>`<svg viewBox="0 0 64 84"><rect x="24" y="2" width="16" height="10" rx="3" fill="#8a5a22"/><path d="M26 12h12v16l18 34a10 10 0 0 1-9 14H17a10 10 0 0 1-9-14l18-34z" fill="#ffffff55" stroke="#5a3d16" stroke-width="3"/><path d="M14 52h36l6 10a10 10 0 0 1-9 14H17a10 10 0 0 1-9-14z" fill="${c}"/><circle cx="24" cy="62" r="3" fill="#fff9"/><circle cx="36" cy="68" r="2" fill="#fff9"/></svg>`;
-const chipHtml=(s,st='')=>s==='H2O'?`<span class="chip base" style="${st}"><span>H<sub>2</sub>O</span></span>`:`<span class="chip" style="--c:${ELC[s]};${st}">${s}</span>`;
+const baseChip=(B,st='')=>`<span class="chip base" style="--c:${B.c};${st}"><span>${B.label}</span></span>`;
+const chipHtml=(s,st='')=>BASES[s]?baseChip(BASES[s],st):`<span class="chip" style="--c:${ELC[s]};${st}">${s}</span>`;
 
 /* ================= 字幕與過場 ================= */
 let typing=null,waiter=null;
@@ -576,14 +599,14 @@ async function cinema(lines){
 }
 async function lessonIntro(i){
   phase='cine';const l=LV[i],sc=$('scroll');
-  $('sTag').textContent=l.tag;$('sName').textContent=l.n;$('sF').innerHTML=sub(l.f);$('sTxt').textContent='';$('sRc').innerHTML='';
+  $('sTag').textContent=l.tag;$('sName').textContent=l.n;$('sF').textContent=l.eq;$('sTxt').textContent='';$('sRc').innerHTML='';
   sc.classList.add('show');await sleep(50);SND.scroll();sc.classList.add('open');await sleep(1000);
   await typeInto($('sTxt'),`「${l.say}」`);
   $('sRc').innerHTML=l.rc.map((s,k)=>chipHtml(s,`animation-delay:${k*.25}s`)).join('<span class="plus">+</span>');
   l.rc.forEach((_,k)=>setTimeout(SND.tick,k*250));
   await waitAdvance(5200);
   sc.classList.remove('open');SND.scroll();await sleep(900);sc.classList.remove('show');
-  renderAll();phase='play';SND.gong();idleReset();
+  renderAll();phase='play';playSince=Date.now();SND.gong();idleReset();
 }
 
 /* ================= 遊戲動作 ================= */
@@ -597,7 +620,7 @@ function add(){
   setTimeout(()=>{items.push(e.s);renderTray();SND.add();bubbles(10,e.c);o.classList.remove('fly');renderSel(true)},480);
   idleReset();
 }
-let lastMix=0;
+let lastMix=0,playSince=0;
 async function mix(){
   if(busy||phase!=='play')return;lastMix=Date.now();
   if(!items.length){say(STORY.empty);return}
@@ -620,8 +643,13 @@ async function resolve(){
 async function showCard(p,tag,ms,info){const el=$('card');el.style.setProperty('--pc',p.c);el.classList.toggle('info',!!info);
   el.innerHTML=`${flask(p.c)}<div><div class="t">${tag}</div><b>${p.n}</b><div class="f">${sub(p.f)}</div>${info?`<div class="cp">${compo(p)}</div><p>${p.d}</p>`:''}</div>`;el.classList.add('show');await sleep(ms);el.classList.remove('show');await sleep(300)}
 function pillar(c){const m=mouth(),d=document.createElement('div');d.className='pillar';d.style.cssText=`left:${m.x}px;height:${m.y}px;--pc:${c}`;document.body.appendChild(d);setTimeout(()=>d.remove(),2300)}
+function hydrogen(){
+  const m=mouth();for(let i=0;i<40;i++)emit({x:m.x+(Math.random()-.5)*m.w*.7,y:m.y,vx:(Math.random()-.5)*1.2,vy:-3-Math.random()*5,g:-.02,r:3+Math.random()*5,life:1.6+Math.random(),c:'#ffc6dd'});
+  const t=document.createElement('div');t.className='gas';t.innerHTML='H<sub>2</sub> ↑';t.style.left=m.x+'px';t.style.top=m.y+'px';document.body.appendChild(t);setTimeout(()=>t.remove(),2200);
+  noise(1.2,.08,'highpass',3000,6000,1);
+}
 async function success(L){
-  setLiq(L.c);pillar(L.c);sparkle(L.c);SND.win();say(pickOne(STORY.win));record(L.f);
+  setLiq(L.c);pillar(L.c);sparkle(L.c);SND.win();say(pickOne(STORY.win));record(L.f);if(L.gas)hydrogen();
   await showCard({...L,n:L.n},`${L.tag} · 完成`,3000);items=[];
   if(level<LV.length-1){level++;renderTop();await lessonIntro(level)}
   else{renderTop();renderTray();await cinema(STORY.ending);showCert()}
@@ -648,14 +676,14 @@ let idleT=0;function idleReset(){clearTimeout(idleT);idleT=setTimeout(()=>{if(ph
 
 /* ================= 結業 ================= */
 function showCert(){
-  phase='cert';
+  phase='cert';renderTop();
   $('bottles').innerHTML=LV.map(l=>`<div class="bt">${flask(l.c)}<span>${sub(l.f)}</span><small>${l.n}</small></div>`).join('');
   const d=new Date();$('today').textContent=`${d.getFullYear()} 年 ${d.getMonth()+1} 月 ${d.getDate()} 日`;
   $('cert').classList.add('show');fwOn=true;if(!raf)raf=requestAnimationFrame(loop);SND.win();
 }
 function hideCert(){$('cert').classList.remove('show');fwOn=false}
 $('bRestart').onclick=async()=>{hideCert();mode='lesson';level=0;items=[];renderAll();await lessonIntro(0)};
-$('bFree').onclick=()=>{hideCert();mode='free';items=[];renderAll();phase='play';say(STORY.free)};
+$('bFree').onclick=()=>{hideCert();mode='free';items=[];renderAll();phase='play';playSince=Date.now();say(STORY.free)};
 
 /* ================= 開場 ================= */
 async function openDoors(){
@@ -716,6 +744,7 @@ function handle(raw){
   if(phase==='doors'){if(cmd==='ADD'||cmd==='SHAKE')openDoors();return}
   if(phase==='cine'){if(cmd==='ADD'||cmd==='SHAKE')advance();return}
   if(phase!=='play')return;
+  if((cmd==='ADD'||cmd==='SHAKE')&&Date.now()-playSince<900)return; // 剛跳過劇情時的連按不算數
   if(cmd==='PREV'){if(arg==null)pick(sel+4);else SND.tick()}
   else if(cmd==='NEXT'){if(arg==null)pick(sel+1);else SND.tick()}
   else if(cmd==='ADD')add();
