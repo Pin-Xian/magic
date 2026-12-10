@@ -59,6 +59,8 @@ sub{font-size:.62em;vertical-align:-.22em}
 .ico .dot{position:absolute;right:2px;top:2px;width:9px;height:9px;border-radius:50%;background:#666;border:2px solid #081110}
 .dot.on{background:#8ee07a}.dot.wait{background:var(--gold);animation:blink 1s infinite}.dot.off{background:var(--bad)}
 @keyframes blink{50%{opacity:.3}}
+.badge{position:absolute;right:-4px;top:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--gold);color:#1a1208;font:800 11px/18px Cinzel;text-align:center}
+.badge:empty{display:none}
 </style>
 <div id="app">
 <div class="top">
@@ -67,6 +69,7 @@ sub{font-size:.62em;vertical-align:-.22em}
   <div class="icos">
     <button class="ico" id="bSound" aria-label="音效" title="音效"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="sw" d="M16 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
     <button class="ico" id="bReplay" aria-label="重播開場" title="重播開場"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v5h5"/></svg></button>
+    <button class="ico" id="bBook" aria-label="圖冊" title="圖冊"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7M9 11h5"/></svg><span class="badge" id="badge"></span></button>
     <button class="ico" id="bCfg" aria-label="魔法頻道" title="魔法頻道"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><path d="M7 7a7 7 0 0 0 0 10M17 7a7 7 0 0 1 0 10M4.2 4.2a11 11 0 0 0 0 15.6M19.8 4.2a11 11 0 0 1 0 15.6"/></svg><span class="dot wait" id="net"></span></button>
   </div>
 </div>
@@ -103,6 +106,9 @@ sub{font-size:.62em;vertical-align:-.22em}
 .card.show{opacity:1;transform:translate(-50%,0) scale(1)}
 .card svg{width:64px;height:84px}
 .card .t{font:800 12px Cinzel,"Noto Serif TC";letter-spacing:.1em;color:#7a5520}
+.card.info{width:min(94%,440px)}
+.card .cp{margin-top:4px;font:700 13px Cinzel,"Noto Serif TC";color:#6b4a1c}
+.card p{margin:6px 0 0;font-size:15px;line-height:1.5}
 .card b{display:block;font-size:22px;line-height:1.2}.card .f{font:800 18px Cinzel;color:#5b2d0a}
 @media (max-width:640px){.candle{opacity:.4}.lesson{display:none}.pick{top:2%;left:10px}.orb{width:58px}.pot{width:100%}}
 </style>
@@ -147,6 +153,7 @@ sub{font-size:.62em;vertical-align:-.22em}
 .chip.base{border-radius:12px;background:linear-gradient(180deg,#c6ecff,#4fb8ee)}
 @keyframes pop{from{transform:scale(.2) translateY(-60px);opacity:0}}
 .plus{color:var(--gold);font-weight:700}
+.chip small{font-size:.7em;margin-left:2px}
 </style>
 <div class="tray" id="tray"></div>
 </div>
@@ -223,6 +230,38 @@ sub{font-size:.62em;vertical-align:-.22em}
 @keyframes drop{from{transform:translateY(-40px) scale(.4);opacity:0}}
 .recipe .plus{color:#7a5520}
 </style>
+
+<style>
+/* 圖冊 */
+#book{position:fixed;inset:0;z-index:45;display:none;place-items:center;padding:12px;background:#000b}
+#book.show{display:grid;animation:fade .4s}
+.bk{width:min(100%,1040px);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;border-radius:10px;color:#2b1d0c;background:radial-gradient(ellipse at 50% 30%,#f8efd8,#e2cb9c 80%,#c9aa70);box-shadow:0 0 0 6px #3a2410,0 0 0 8px var(--gold),0 30px 80px #000c;overflow:hidden}
+.bkh{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #8a6a3a55}
+.bkh h3{margin:0;font-size:clamp(20px,3vh,26px);font-weight:900;color:#3a2208}
+.bkh .n{font:800 14px Cinzel;color:#7a5520}
+.bkh .x{margin-left:auto;width:40px;height:40px;border-radius:50%;border:1px solid #8a6a3a;background:#fff5;font-size:22px;line-height:1;color:#3a2208}
+.bkb{overflow:auto;padding:6px 18px 18px}
+.bkb h4{margin:14px 0 8px;font-size:15px;color:#7a5520;letter-spacing:.1em;border-bottom:1px dashed #8a6a3a66;padding-bottom:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.ent{display:grid;grid-template-columns:40px 1fr;gap:8px;align-items:start;padding:8px;border-radius:10px;background:#fff6;border:1px solid #8a6a3a44}
+.ent svg{width:40px;height:52px}
+.ent b{display:block;font-size:15px;line-height:1.25}
+.ent .f{font:800 14px Cinzel;color:#5b2d0a}
+.ent .cp{font:700 11px Cinzel,"Noto Serif TC";color:#7a5520}
+.ent p{margin:2px 0 0;font-size:12.5px;line-height:1.45}
+.ent.no{background:#0000;border-style:dashed;color:#8a7350}
+.ent.no svg{opacity:.35;filter:grayscale(1)}
+.ent.fresh{animation:glint 1.6s}
+@keyframes glint{0%,50%{background:#ffd98a}}
+@media (max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ent{grid-template-columns:1fr;justify-items:start}.ent svg{width:30px;height:40px}}
+.bkf{display:flex;justify-content:flex-end;padding:8px 18px 14px}
+.bkf button{border:0;background:none;color:#8a6a3a;text-decoration:underline;font-size:13px}
+</style>
+<div id="book" role="dialog" aria-label="魔藥圖冊"><div class="bk">
+  <div class="bkh"><h3>魔藥圖冊</h3><span class="n" id="bookN"></span><button class="x" id="bookX" aria-label="關閉">×</button></div>
+  <div class="bkb" id="bookB"></div>
+  <div class="bkf"><button id="bookReset">清空圖冊紀錄</button></div>
+</div></div>
 <div id="cine">
   <div class="bar t"></div><div class="bar b"></div>
   <div class="prof" id="prof"></div>
@@ -309,11 +348,54 @@ const LV=[
    say:'基底水我已經替你備好。加入鈉與氯，熬出會結晶的鹽水。',d:'冷卻後，瓶底長出細小的鹽晶。',hint:'鈉一份，氯一份。別讓我說第三次。'},
   {tag:'第三堂課',f:'H2CO3',n:'氣泡碳酸魔藥',a:{C:1,O:2},base:true,rc:['H2O','C','O','O'],c:'#f6e9a0',
    say:'最後一瓶，要讓藥水自己跳舞。一份碳、兩份氧，喚醒裡面的氣泡。',d:'無數金色氣泡在瓶中跳舞。',hint:'碳一份，氧兩份。氣泡在等你。'}];
+// 自由探索可合成的物質（依課程附件）。a＝原子數，cat＝圖冊分類
+const CATS=['單質氣體','水與氧化物','酸、鹼、鹽','碳氫化合物','有機化合物'];
 const BY=[
-  {f:'O2',n:'氧氣',a:{O:2},c:'#bfe9ff'},{f:'H2',n:'氫氣',a:{H:2},c:'#ffc6dd'},{f:'O3',n:'臭氧',a:{O:3},c:'#8fb0ff'},
-  {f:'CO2',n:'二氧化碳',a:{C:1,O:2},c:'#c9cdd6'},{f:'CH4',n:'甲烷',a:{C:1,H:4},c:'#d6e86a'},{f:'H2O2',n:'過氧化氫',a:{H:2,O:2},c:'#6fe3d0'},
-  {f:'HCl',n:'氯化氫',a:{H:1,Cl:1},c:'#9cff6a'},{f:'CO',n:'一氧化碳',a:{C:1,O:1},c:'#857c8c'},{f:'Cl2',n:'氯氣',a:{Cl:2},c:'#e6f25a'},
-  {f:'H2O',n:'純淨魔藥基底水',a:{H:2,O:1},c:'#6fd0ff'},{f:'NaCl',n:'結晶鹽',a:{Na:1,Cl:1},c:'#eef6ff'},{f:'H2CO3',n:'氣泡碳酸魔藥',a:{H:2,C:1,O:3},c:'#f6e9a0'}];
+  {cat:0,f:'H2',n:'氫氣',a:{H:2},c:'#ffc6dd',d:'最輕的氣體，具可燃性。'},
+  {cat:0,f:'O2',n:'氧氣',a:{O:2},c:'#bfe9ff',d:'能助燃，也是生物呼吸必需的氣體。'},
+  {cat:0,f:'O3',n:'臭氧',a:{O:3},c:'#8fb0ff',d:'平流層中吸收紫外線的保護層，帶有特殊刺鼻味。'},
+  {cat:0,f:'Cl2',n:'氯氣',a:{Cl:2},c:'#e6f25a',d:'黃綠色有毒氣體，具強氧化性，可漂白與殺菌。'},
+  {cat:1,f:'H2O',n:'水',a:{H:2,O:1},c:'#6fd0ff',d:'純淨的水，所有魔藥的基底。'},
+  {cat:1,f:'H2O2',n:'過氧化氫（雙氧水）',a:{H:2,O:2},c:'#6fe3d0',d:'常用來消毒傷口，也可當漂白劑。'},
+  {cat:1,f:'CO',n:'一氧化碳',a:{C:1,O:1},c:'#857c8c',d:'碳不完全燃燒產生的無色有毒氣體。'},
+  {cat:1,f:'CO2',n:'二氧化碳',a:{C:1,O:2},c:'#c9cdd6',d:'乾冰、汽水氣泡，也是我們呼出的氣體。'},
+  {cat:1,f:'Na2O',n:'氧化鈉',a:{Na:2,O:1},c:'#f1ece4',d:'鈉在空氣中氧化成的白色固體，溶於水會生成氫氧化鈉。'},
+  {cat:1,f:'Na2O2',n:'過氧化鈉',a:{Na:2,O:2},c:'#ffe9b0',d:'潛水艇與太空艙的供氧劑，能吸收二氧化碳並釋放氧氣。'},
+  {cat:2,f:'HCl',n:'氯化氫（鹽酸）',a:{H:1,Cl:1},c:'#9cff6a',d:'氣體是氯化氫，溶於水就成為胃酸與工業用的鹽酸。'},
+  {cat:2,f:'HClO',n:'次氯酸',a:{H:1,Cl:1,O:1},c:'#c4f59a',d:'次氯酸水消毒液的主要有效成分。'},
+  {cat:2,f:'HClO3',n:'氯酸',a:{H:1,Cl:1,O:3},c:'#d8ff7a',d:'具強氧化性的無機酸。'},
+  {cat:2,f:'HClO4',n:'過氯酸（高氯酸）',a:{H:1,Cl:1,O:4},c:'#f0ff60',d:'最強的無機酸之一。'},
+  {cat:2,f:'NaOH',n:'氫氧化鈉',a:{Na:1,O:1,H:1},c:'#e0d4ff',d:'俗稱燒鹼、苛性鈉，用來製造肥皂與通樂。'},
+  {cat:2,f:'NaCl',n:'氯化鈉',a:{Na:1,Cl:1},c:'#eef6ff',d:'食鹽與生理食鹽水的主要成分。'},
+  {cat:2,f:'NaClO',n:'次氯酸鈉',a:{Na:1,Cl:1,O:1},c:'#e9ffd6',d:'市售家用漂白水的主要成分。'},
+  {cat:2,f:'NaClO3',n:'氯酸鈉',a:{Na:1,Cl:1,O:3},c:'#f5ffc2',d:'除草劑與造紙漂白的原料。'},
+  {cat:2,f:'H2CO3',n:'碳酸',a:{H:2,C:1,O:3},c:'#f6e9a0',d:'二氧化碳溶於水形成的弱酸，碳酸飲料的成分。'},
+  {cat:2,f:'Na2CO3',n:'碳酸鈉',a:{Na:2,C:1,O:3},c:'#f4f4f4',d:'俗稱蘇打、洗滌鹼，用於玻璃製造與清潔。'},
+  {cat:2,f:'NaHCO3',n:'碳酸氫鈉',a:{Na:1,H:1,C:1,O:3},c:'#fffaf0',d:'俗稱小蘇打，可當烘焙膨鬆劑與胃藥制酸劑。'},
+  {cat:3,f:'CH4',n:'甲烷',a:{C:1,H:4},c:'#d6e86a',d:'天然氣、沼氣的主要成分。'},
+  {cat:3,f:'C2H2',n:'乙炔',a:{C:2,H:2},c:'#ffb36a',d:'俗稱電石氣，用於金屬切割與焊接。'},
+  {cat:3,f:'C2H4',n:'乙烯',a:{C:2,H:4},c:'#b8f08a',d:'植物催熟劑，也是聚乙烯塑膠的原料。'},
+  {cat:3,f:'C2H6',n:'乙烷',a:{C:2,H:6},c:'#cfe0a8',d:'天然氣中的成分之一。'},
+  {cat:3,f:'C3H8',n:'丙烷',a:{C:3,H:8},c:'#9fd0ff',d:'桶裝瓦斯的主要成分之一。'},
+  {cat:3,f:'C4H10',n:'丁烷',a:{C:4,H:10},c:'#ffd36a',d:'打火機與卡式瓦斯罐的燃料。'},
+  {cat:3,f:'C6H6',n:'苯',a:{C:6,H:6},c:'#e8c8ff',d:'基礎的芳香烴有機溶劑。'},
+  {cat:4,f:'CH2O',n:'甲醛',a:{C:1,H:2,O:1},c:'#c8ffe8',d:'福馬林的成分，常作防腐劑或建材黏著劑的原料。'},
+  {cat:4,f:'CH3OH',n:'甲醇',a:{C:1,H:4,O:1},c:'#ff9a9a',d:'俗稱木精、工業酒精，有劇毒。'},
+  {cat:4,f:'HCOOH',n:'甲酸（蟻酸）',a:{C:1,H:2,O:2},c:'#ffb08a',d:'螞蟻或蜜蜂分泌的刺激性有機酸。'},
+  {cat:4,f:'C2H5OH',n:'乙醇',a:{C:2,H:6,O:1},c:'#fff0c0',d:'醫用消毒酒精與酒類飲品的成分。'},
+  {cat:4,f:'CH3CHO',n:'乙醛',a:{C:2,H:4,O:1},c:'#ffe0a0',d:'酒精在人體內代謝的中間產物。'},
+  {cat:4,f:'CH3COOH',n:'乙酸（醋酸）',a:{C:2,H:4,O:2},c:'#e8d090',d:'白醋、黑醋酸味的來源。'},
+  {cat:4,f:'H2C2O4',n:'草酸（乙二酸）',a:{C:2,H:2,O:4},c:'#b0e0a0',d:'菠菜與竹筍中的有機酸，常用於除鏽劑。'},
+  {cat:4,f:'CH3COONa',n:'乙酸鈉',a:{C:2,H:3,O:2,Na:1},c:'#ffc8a0',d:'可重複使用的暖暖包裡，靠過飽和結晶放熱的材料。'},
+  {cat:4,f:'CH3Cl',n:'氯甲烷',a:{C:1,H:3,Cl:1},c:'#d0f0b0',d:'冷媒與有機合成的原料。'},
+  {cat:4,f:'CH2Cl2',n:'二氯甲烷',a:{C:1,H:2,Cl:2},c:'#c0e8c8',d:'實驗室與工業常見的脫漆溶劑。'},
+  {cat:4,f:'CHCl3',n:'氯仿（三氯甲烷）',a:{C:1,H:1,Cl:3},c:'#d8e8ff',d:'早期手術用的麻醉劑，現在是有機溶劑。'},
+  {cat:4,f:'CCl4',n:'四氯化碳',a:{C:1,Cl:4},c:'#c8d0e0',d:'非極性的有機溶劑。'},
+  {cat:4,f:'C2H3Cl',n:'氯乙烯',a:{C:2,H:3,Cl:1},c:'#e0f0ff',d:'製造 PVC 水管與保鮮膜的單體。'},
+  {cat:4,f:'C6H12O6',n:'葡萄糖',a:{C:6,H:12,O:6},c:'#fff4d0',d:'生物細胞最重要的能量來源。'},
+  {cat:4,f:'C12H22O11',n:'蔗糖',a:{C:12,H:22,O:11},c:'#fff8e8',d:'日常食用白糖、紅糖的主要成分。'}];
+const atoms=p=>Object.values(p.a).reduce((x,y)=>x+y,0);
+const compo=p=>['C','H','O','Na','Cl'].filter(k=>p.a[k]).map(k=>`${k} × ${p.a[k]}`).join('　');
 const STORY={
   prologue:[
     {t:'午夜前的地窖，一排排浮空的蠟燭同時亮起。'},
@@ -329,8 +411,11 @@ const STORY={
   fail:['比例錯了！你想把整個地窖炸掉嗎？','停手。重新來過——這次用腦子。','煙霧的顏色，就是你的成績。'],
   side:['這不是我要的……不過，倒也算是一種發現。','有趣。可惜不是今天的作業。'],
   empty:'攪拌一口空鍋？真有創意。',full:'坩堝快滿出來了。先攪拌，或倒掉重來。',
-  free:'教室留給你了。隨意組合，看看坩堝會回應你什麼。'};
-const MAX=6;
+  free:'教室留給你了。隨意組合，看看坩堝會回應你什麼。每一種新物質，都會記進你的圖冊。',
+  newOne:['新的發現。記進你的圖冊。','有意思……這個值得寫下來。','又多認識了一種物質。'],
+  again:['這個你已經熬過了。','老面孔了。試試別的組合。'],
+  fizzle:'這個組合無法穩定存在……坩堝把它吐了出來。'};
+const maxItems=()=>mode==='free'?48:6;
 
 /* ================= 工具 ================= */
 const $=id=>document.getElementById(id);
@@ -341,6 +426,8 @@ const same=(a,b)=>{const ka=Object.keys(a),kb=Object.keys(b);return ka.length===
 const pickOne=a=>a[Math.random()*a.length|0];
 const store={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let sel=0,level=0,mode='lesson',items=[],busy=false,phase='doors'; // doors | cine | play | cert
+let dex=new Set(JSON.parse(store.get('pl_dex','[]')));
+function record(f){const isNew=!dex.has(f)&&BY.some(b=>b.f===f);dex.add(f);store.set('pl_dex',JSON.stringify([...dex]));renderBadge();if(mode==='free')renderQuest();return isNew}
 
 /* ================= 教室背景 ================= */
 (function room(){
@@ -436,19 +523,35 @@ function renderTop(){
   $('lessonTag').textContent=mode==='free'?'自由探索':`魔藥學 · ${LV[level].tag}`;
 }
 function renderQuest(){
-  if(mode==='free'){$('quest').innerHTML='<h2>自由探索</h2><div class="rc">任意組合，聆聽坩堝的回應</div>';return}
+  if(mode==='free'){$('quest').innerHTML=`<h2>自由探索</h2><div class="rc">圖冊 ${[...dex].filter(f=>BY.some(b=>b.f===f)).length} / ${BY.length}</div>`;return}
   const l=LV[level];$('quest').innerHTML=`<h2>${l.n}</h2><div class="rc">${l.rc.map(sub).join(' + ')}</div>`}
 function renderSel(anim){const e=EL[sel];$('orb').style.setProperty('--c',e.c);$('orb').textContent=e.s;$('pname').textContent=`${e.n} ${e.s}`;
   if(anim){const o=$('orb');o.classList.remove('swap','fly');void o.offsetWidth;o.classList.add('swap')}}
 const hasBase=()=>mode==='lesson'&&LV[level].base;
 function renderTray(){
   const parts=[];if(hasBase())parts.push('<span class="chip base"><span>H<sub>2</sub>O</span></span>');
-  items.forEach(s=>parts.push(`<span class="chip" style="--c:${ELC[s]}">${s}</span>`));
+  if(items.length>8){const g=count(items);['C','H','O','Na','Cl'].filter(k=>g[k]).forEach(k=>parts.push(`<span class="chip" style="--c:${ELC[k]}">${k}<small>×${g[k]}</small></span>`))}
+  else items.forEach(s=>parts.push(`<span class="chip" style="--c:${ELC[s]}">${s}</span>`));
   $('tray').innerHTML=parts.join('<span class="plus">+</span>');
   setLiq(parts.length?mixColor():'#24443a')}
 function mixColor(){const cs=items.map(s=>ELC[s]);if(hasBase())cs.push('#4fb8ee');let r=0,g=0,b=0;cs.forEach(c=>{r+=parseInt(c.slice(1,3),16);g+=parseInt(c.slice(3,5),16);b+=parseInt(c.slice(5,7),16)});const k=cs.length*1.5;return`rgb(${r/k|0},${g/k|0},${b/k|0})`}
 function setLiq(c){document.documentElement.style.setProperty('--liq',c)}
-function renderAll(){renderTop();renderQuest();renderSel();renderTray()}
+function renderAll(){renderTop();renderQuest();renderSel();renderTray();renderBadge()}
+const known=()=>[...dex].filter(f=>BY.some(b=>b.f===f)).length;
+function renderBadge(){$('badge').textContent=known()||''}
+let lastSeen=new Set();
+function openBook(){
+  $('bookN').textContent=`${known()} / ${BY.length}`;
+  $('bookB').innerHTML=CATS.map((c,ci)=>{const list=BY.filter(b=>b.cat===ci);
+    return `<h4>${c}　${list.filter(b=>dex.has(b.f)).length} / ${list.length}</h4><div class="grid">`+list.map(b=>dex.has(b.f)
+      ?`<div class="ent${lastSeen.has(b.f)?'':' fresh'}">${flask(b.c)}<div><b>${b.n}</b><div class="f">${sub(b.f)}</div><div class="cp">${compo(b)}</div><p>${b.d}</p></div></div>`
+      :`<div class="ent no">${flask('#999')}<div><b>？？？</b><div class="cp">由 ${atoms(b)} 個原子組成</div></div></div>`).join('')+'</div>'}).join('');
+  lastSeen=new Set(dex);$('book').classList.add('show');SND.scroll();
+}
+function closeBook(){$('book').classList.remove('show')}
+$('bBook').onclick=openBook;$('bookX').onclick=closeBook;
+$('book').addEventListener('click',e=>{if(e.target.id==='book')closeBook()});
+$('bookReset').onclick=()=>{dex=new Set();store.set('pl_dex','[]');renderBadge();if(mode==='free')renderQuest();openBook()};
 const flask=c=>`<svg viewBox="0 0 64 84"><rect x="24" y="2" width="16" height="10" rx="3" fill="#8a5a22"/><path d="M26 12h12v16l18 34a10 10 0 0 1-9 14H17a10 10 0 0 1-9-14l18-34z" fill="#ffffff55" stroke="#5a3d16" stroke-width="3"/><path d="M14 52h36l6 10a10 10 0 0 1-9 14H17a10 10 0 0 1-9-14z" fill="${c}"/><circle cx="24" cy="62" r="3" fill="#fff9"/><circle cx="36" cy="68" r="2" fill="#fff9"/></svg>`;
 const chipHtml=(s,st='')=>s==='H2O'?`<span class="chip base" style="${st}"><span>H<sub>2</sub>O</span></span>`:`<span class="chip" style="--c:${ELC[s]};${st}">${s}</span>`;
 
@@ -487,41 +590,53 @@ async function lessonIntro(i){
 function pick(i){sel=((i%5)+5)%5;renderSel(true);SND.tick()}
 function add(){
   if(busy||phase!=='play')return;
-  if(items.length>=MAX){say(STORY.full);return}
+  if(items.length>=maxItems()){say(STORY.full);return}
   const e=EL[sel];const o=$('orb'),or=o.getBoundingClientRect(),m=mouth();
   o.style.setProperty('--dx',(m.x-or.left-or.width/2)+'px');o.style.setProperty('--dy',(m.y-or.top-or.height/2)+'px');
   o.classList.remove('swap','fly');void o.offsetWidth;o.classList.add('fly');
   setTimeout(()=>{items.push(e.s);renderTray();SND.add();bubbles(10,e.c);o.classList.remove('fly');renderSel(true)},480);
   idleReset();
 }
+let lastMix=0;
 async function mix(){
-  if(busy||phase!=='play')return;
+  if(busy||phase!=='play')return;lastMix=Date.now();
   if(!items.length){say(STORY.empty);return}
   busy=true;idleReset();$('stage').classList.add('mixing');SND.whoosh();
   const iv=setInterval(()=>bubbles(6,getComputedStyle(document.documentElement).getPropertyValue('--liq').trim()||'#9fd8ff'),110);
   await sleep(1500);clearInterval(iv);$('stage').classList.remove('mixing');
-  await resolve();busy=false;idleReset();
+  await resolve();busy=false;lastMix=Date.now();idleReset();
 }
 async function resolve(){
   const got=count(items);
   if(mode==='lesson'){
     const L=LV[level];
     if(same(got,L.a))return success(L);
-    const bp=!L.base&&BY.slice(0,9).find(b=>same(b.a,got));
+    const bp=!L.base&&BY.find(b=>same(b.a,got));
     if(bp)return side(bp);
     return fail();
   }
-  const bp=BY.find(b=>same(b.a,got));return bp?side(bp,true):fail();
+  const bp=BY.find(b=>same(b.a,got));return bp?side(bp,true):fizzle();
 }
-async function showCard(p,tag,ms){const el=$('card');el.style.setProperty('--pc',p.c);el.innerHTML=`${flask(p.c)}<div><div class="t">${tag}</div><b>${p.n}</b><div class="f">${sub(p.f)}</div></div>`;el.classList.add('show');await sleep(ms);el.classList.remove('show');await sleep(300)}
+async function showCard(p,tag,ms,info){const el=$('card');el.style.setProperty('--pc',p.c);el.classList.toggle('info',!!info);
+  el.innerHTML=`${flask(p.c)}<div><div class="t">${tag}</div><b>${p.n}</b><div class="f">${sub(p.f)}</div>${info?`<div class="cp">${compo(p)}</div><p>${p.d}</p>`:''}</div>`;el.classList.add('show');await sleep(ms);el.classList.remove('show');await sleep(300)}
 function pillar(c){const m=mouth(),d=document.createElement('div');d.className='pillar';d.style.cssText=`left:${m.x}px;height:${m.y}px;--pc:${c}`;document.body.appendChild(d);setTimeout(()=>d.remove(),2300)}
 async function success(L){
-  setLiq(L.c);pillar(L.c);sparkle(L.c);SND.win();say(pickOne(STORY.win));
+  setLiq(L.c);pillar(L.c);sparkle(L.c);SND.win();say(pickOne(STORY.win));record(L.f);
   await showCard({...L,n:L.n},`${L.tag} · 完成`,3000);items=[];
   if(level<LV.length-1){level++;renderTop();await lessonIntro(level)}
   else{renderTop();renderTray();await cinema(STORY.ending);showCert()}
 }
-async function side(p,free){setLiq(p.c);sparkle(p.c);SND.find();say(free?`${p.n}。坩堝回應了你。`:pickOne(STORY.side));await showCard(p,free?'熬製成功':'意外的發現',2400);items=[];renderTray()}
+async function side(p,free){
+  const isNew=record(p.f);setLiq(p.c);sparkle(p.c);SND.find();if(isNew)pillar(p.c);
+  say(free?pickOne(isNew?STORY.newOne:STORY.again):pickOne(STORY.side));
+  await showCard(p,`${isNew?'新發現':'已收錄'} · ${CATS[p.cat]}`,isNew?5200:3200,true);
+  items=[];renderTray();if(mode==='free')renderQuest();
+}
+async function fizzle(){
+  const m=mouth();for(let i=0;i<18;i++){const a=-Math.PI/2+(Math.random()-.5)*1.6,v=1+Math.random()*3;emit({k:'smoke',x:m.x,y:m.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,drag:.97,g:-.02,r:8+Math.random()*8,grow:.6,life:1.4,c:'#4a4540'})}
+  tone(160,.5,'sawtooth',.05,70);noise(.6,.08,'lowpass',600,150,1);setLiq('#2f3a34');say(STORY.fizzle);
+  await sleep(1300);items=[];renderTray();
+}
 async function fail(){
   const a=$('app');a.classList.remove('quake');void a.offsetWidth;a.classList.add('quake');
   const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
@@ -557,6 +672,7 @@ $('cine').onclick=advance;$('scroll').onclick=advance;
 /* ================= 鍵盤（測試用） ================= */
 addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT')return;
+  if($('book').classList.contains('show')){if(e.key==='Escape'||e.key==='Enter'||e.key===' '){closeBook();e.preventDefault()}return}
   const k=e.key;
   if(phase==='doors'){if(k==='Enter'||k===' '){openDoors();e.preventDefault()}return}
   if(phase==='cine'){if(k==='Enter'||k===' '){advance();e.preventDefault()}return}
@@ -572,16 +688,21 @@ $('bSound').onclick=()=>{setMute(!muted);if(!muted){A();SND.tick()}};setMute(mut
 
 /* ================= 魔杖訊號（MQTT） ================= */
 const CFG={url:store.get('pl_url','wss://broker.emqx.io:8084/mqtt'),topic:store.get('pl_topic','hogwarts/pinxian/potions')};
-let client=null;
+// 同時收聽 Webduino 廣播伺服器（積木「廣播」用的）與自訂伺服器
+const WEBDUINO={url:'wss://mqtt1.webduino.io/mqtt',username:'webduinomqtt',password:'ItiK5oeoK2hW'};
+let clients=[],okCount=0;
 function net(st){$('net').className='dot '+st}
 function connect(){
   if(!window.mqtt){net('off');return}
-  try{client&&client.end(true)}catch(e){}
-  net('wait');
-  client=mqtt.connect(CFG.url,{clientId:'potions_'+Math.random().toString(16).slice(2,10),clean:true,reconnectPeriod:3000,connectTimeout:8000});
-  client.on('connect',()=>{client.subscribe(CFG.topic,{qos:0});net('on')});
-  client.on('reconnect',()=>net('wait'));client.on('offline',()=>net('off'));client.on('error',()=>net('off'));
-  client.on('message',(t,buf)=>handle(buf.toString()));
+  clients.forEach(c=>{try{c.end(true)}catch(e){}});clients=[];okCount=0;net('wait');
+  const list=[WEBDUINO];if(CFG.url&&CFG.url!==WEBDUINO.url)list.push({url:CFG.url});
+  for(const b of list){
+    const c=mqtt.connect(b.url,{clientId:'potions_'+Math.random().toString(16).slice(2,10),clean:true,reconnectPeriod:3000,connectTimeout:8000,username:b.username,password:b.password,protocolVersion:4});
+    c.on('connect',()=>{c.subscribe(CFG.topic,{qos:0});okCount++;net('on')});
+    c.on('close',()=>{if(!clients.some(x=>x.connected))net('off')});
+    c.on('message',(t,buf)=>handle(buf.toString()));
+    clients.push(c);
+  }
 }
 // 指令：PREV / NEXT / ADD / SHAKE，可帶編號同步，例如 NEXT:2、ADD:2
 function handle(raw){
@@ -591,13 +712,14 @@ function handle(raw){
   cmd=cmd.trim().toUpperCase();
   if(arg!=null&&String(arg).trim()!==''){const a=String(arg).trim();const i=/^\d+$/.test(a)?+a:EL.findIndex(e=>e.s.toUpperCase()===a.toUpperCase());
     if(i>=0&&i<5&&i!==sel&&!$('orb').classList.contains('fly')){sel=i;renderSel(true)}}
+  if($('book').classList.contains('show')&&(cmd==='ADD'||cmd==='SHAKE')){closeBook();return}
   if(phase==='doors'){if(cmd==='ADD'||cmd==='SHAKE')openDoors();return}
   if(phase==='cine'){if(cmd==='ADD'||cmd==='SHAKE')advance();return}
   if(phase!=='play')return;
   if(cmd==='PREV'){if(arg==null)pick(sel+4);else SND.tick()}
   else if(cmd==='NEXT'){if(arg==null)pick(sel+1);else SND.tick()}
   else if(cmd==='ADD')add();
-  else if(cmd==='SHAKE')mix();
+  else if(cmd==='SHAKE'){if(Date.now()-lastMix<3000)return;mix()}
 }
 const lib=$('mqttLib');if(window.mqtt)connect();else{lib.addEventListener('load',connect);lib.addEventListener('error',()=>net('off'))}
 $('bCfg').onclick=()=>{$('cUrl').value=CFG.url;$('cTopic').value=CFG.topic;$('cfg').classList.add('show');$('cUrl').focus()};
@@ -605,7 +727,7 @@ $('cCancel').onclick=()=>$('cfg').classList.remove('show');
 $('cfgF').addEventListener('submit',e=>{e.preventDefault();CFG.url=$('cUrl').value.trim()||CFG.url;CFG.topic=$('cTopic').value.trim()||CFG.topic;store.set('pl_url',CFG.url);store.set('pl_topic',CFG.topic);$('cfg').classList.remove('show');connect()});
 
 renderAll();
-window.potionHandle=handle;window.potionState=()=>({phase,level,mode,busy});
+window.potionHandle=handle;window.potionState=()=>({phase,level,mode,busy,dex:[...dex]});window.potionFree=()=>{$('intro').classList.add('gone');mode='free';items=[];renderAll();phase='play'};
 }
 </script>
 </body>
