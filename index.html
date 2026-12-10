@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>霍格華茲魔藥學實驗室</title>
+<title>魔藥學實驗室</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=Noto+Serif+TC:wght@400;700;900&display=swap" rel="stylesheet">
@@ -296,7 +296,7 @@ sub{font-size:.62em;vertical-align:-.22em}
 @media (max-width:520px){.bottles{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:12px}}
 .bt{display:grid;justify-items:center;gap:2px;font-weight:700;font-size:14px;text-align:center}
 .bt svg{width:clamp(38px,8vw,48px);height:auto;aspect-ratio:64/84}.bt small{font-size:12px;line-height:1.3;color:#6b4a1c}
-.seal{position:absolute;right:clamp(10px,3vw,24px);top:clamp(10px,3vh,24px);width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#d84a3a,#8a1a12);color:#ffd9c9;font:900 26px Cinzel;box-shadow:0 3px 8px #0007;transform:rotate(-12deg)}
+.seal{position:absolute;right:clamp(10px,3vw,24px);top:clamp(10px,3vh,24px);width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#d84a3a,#8a1a12);color:#ffd9c9;box-shadow:0 3px 8px #0007;transform:rotate(-12deg)}
 .sign{display:flex;justify-content:space-between;align-items:end;margin-top:14px;font-size:13px;color:#6b4a1c;text-align:left}
 .sign i{font:italic 600 20px Cinzel;color:#2b1d0c;display:block;border-bottom:1px solid #6b4a1c;padding:0 20px 2px 0}
 .crow{display:flex;gap:8px;margin-top:18px}.crow .btn{flex:1}
@@ -307,7 +307,12 @@ sub{font-size:.62em;vertical-align:-.22em}
   <p>茲證明本學員已於地窖魔藥學實驗室完成全部五堂課程，以精準的比例與穩定的魔杖技巧，成功熬製下列魔藥：</p>
   <div class="bottles" id="bottles"></div>
   <div class="sign"><span><i>Professor of Potions</i>魔藥學教授</span><span id="today" style="text-align:right"></span></div>
-  <div class="seal">P</div>
+  <div class="seal"><svg class="emb" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M51 5a9 9 0 1 0 8 12a7 7 0 1 1-8-12z" opacity=".8"/>
+<path d="M25 16h12M27 16v11L15 46a8 8 0 0 0 7 11h18a8 8 0 0 0 7-11L35 27V16"/>
+<path d="M19 43q12-4 24 0" opacity=".8"/></g>
+<g fill="currentColor"><circle cx="26" cy="50" r="2.4"/><circle cx="35" cy="52" r="1.7"/><circle cx="32" cy="46" r="1.3"/>
+<path d="M12 18l1.2 3 3 1.2-3 1.2-1.2 3-1.2-3-3-1.2 3-1.2z"/><path d="M54 34l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9z"/></g></svg></div>
   <div class="crow"><button class="btn" id="bRestart">重新挑戰課程</button><button class="btn" id="bFree" style="color:#3a2410;background:#fff6;border-color:#8a6a3a;box-shadow:0 3px 0 #8a6a3a">留在教室自由探索</button></div>
 </div></div>
 
@@ -327,7 +332,9 @@ sub{font-size:.62em;vertical-align:-.22em}
 #intro.open .door.l{transform:rotateY(-108deg)}#intro.open .door.r{transform:rotateY(108deg)}
 .plaque{position:relative;z-index:2;text-align:center;padding:24px 30px;transition:opacity .6s,transform .8s}
 #intro.open .plaque{opacity:0;transform:scale(1.2)}
-.plaque .crest{width:84px;height:84px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--gold);color:var(--gold2);font:900 36px Cinzel;background:radial-gradient(circle,#2a1d08,#0a0704);box-shadow:0 0 30px #e8b85c55}
+.plaque .crest{width:96px;height:96px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--gold);color:var(--gold2);background:radial-gradient(circle,#2a1d08,#0a0704);box-shadow:0 0 30px #e8b85c55}
+.crest .emb{width:70px;height:70px;filter:drop-shadow(0 0 6px #e8b85c88)}
+.seal .emb{width:42px;height:42px}
 .plaque h1{margin:0;font-size:clamp(28px,6vw,56px);font-weight:900;line-height:1.15;color:var(--gold2);text-shadow:0 0 24px #e8b85c99,0 4px 0 #3a2410;letter-spacing:.08em}
 .plaque .tl{margin:10px 0 22px;color:#d8c9a6;font-size:clamp(14px,2.2vw,18px);letter-spacing:.2em}
 .plaque .btn{min-width:200px;min-height:54px;font-size:18px;animation:breathe 2.4s infinite}
@@ -338,8 +345,13 @@ sub{font-size:.62em;vertical-align:-.22em}
   <div class="door l"><div class="band" style="top:12%"></div><div class="band" style="bottom:12%"></div><div class="ringH"></div></div>
   <div class="door r"><div class="band" style="top:12%"></div><div class="band" style="bottom:12%"></div><div class="ringH"></div></div>
   <div class="plaque">
-    <div class="crest">P</div>
-    <h1>霍格華茲<br>魔藥學實驗室</h1>
+    <div class="crest"><svg class="emb" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M51 5a9 9 0 1 0 8 12a7 7 0 1 1-8-12z" opacity=".8"/>
+<path d="M25 16h12M27 16v11L15 46a8 8 0 0 0 7 11h18a8 8 0 0 0 7-11L35 27V16"/>
+<path d="M19 43q12-4 24 0" opacity=".8"/></g>
+<g fill="currentColor"><circle cx="26" cy="50" r="2.4"/><circle cx="35" cy="52" r="1.7"/><circle cx="32" cy="46" r="1.3"/>
+<path d="M12 18l1.2 3 3 1.2-3 1.2-1.2 3-1.2-3-3-1.2 3-1.2z"/><path d="M54 34l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9z"/></g></svg></div>
+    <h1>魔藥學實驗室</h1>
     <p class="tl">地窖深處，坩堝已經燒熱</p>
     <button class="btn" id="bEnter">推開大門</button>
   </div>
