@@ -108,6 +108,13 @@ sub{font-size:.62em;vertical-align:-.22em}
 .pick span{font-size:clamp(14px,2vh,17px);color:var(--ink);text-shadow:0 2px 6px #000}
 .orb.fly{animation:fly .5s ease-in}
 @keyframes fly{to{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
+/* 搖晃倒數 */
+.cd{position:absolute;left:50%;top:38%;z-index:4;transform:translate(-50%,-50%);display:none;flex-direction:column;align-items:center;pointer-events:none}
+.cd.on{display:flex}
+.cd b{font:900 clamp(90px,18vh,170px)/1 Cinzel;color:var(--gold2);text-shadow:0 0 30px #ffc23d,0 0 80px #e8b85c88,0 6px 0 #3a2410}
+.cd b.tick{animation:cdTick .9s ease-out}
+@keyframes cdTick{0%{transform:scale(1.8);opacity:0}25%{transform:scale(1);opacity:1}100%{transform:scale(.85);opacity:.6}}
+.cd span{margin-top:6px;font-size:clamp(16px,2.4vh,22px);font-weight:900;letter-spacing:.2em;color:#fff;text-shadow:0 2px 10px #000}
 /* 藥水卡 */
 .card{position:absolute;left:50%;top:14%;z-index:5;width:min(92%,360px);transform:translate(-50%,10px) scale(.92);opacity:0;pointer-events:none;transition:.45s cubic-bezier(.2,1.4,.4,1);display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;padding:14px 18px;border-radius:16px;background:linear-gradient(180deg,#f6ecd3,#dcc59a);color:#2b1d0c;box-shadow:0 0 0 2px var(--pc),0 0 50px var(--pc),0 20px 40px #000a}
 .card.show{opacity:1;transform:translate(-50%,0) scale(1)}
@@ -150,6 +157,7 @@ sub{font-size:.62em;vertical-align:-.22em}
       <g id="halo2" transform="translate(200 92) scale(1 .3)"><g class="ring rev" id="ringB"></g></g>
     </svg>
     <div class="pick" id="pick"><div class="orb" id="orb"></div><span id="pname"></span></div>
+    <div class="cd" id="cd" aria-live="assertive"><b id="cdN"></b><span>持續搖晃！</span></div>
     <div class="card" id="card"></div>
   </div>
 </section>
@@ -633,10 +641,23 @@ function add(){
   idleReset();
 }
 let lastMix=0,playSince=0;
+// 5 秒搖晃倒數：畫面顯示大數字，並把 5…1、0 廣播給攪拌魔杖的 LED
+async function countdown(){
+  const cd=$('cd'),n=$('cdN');cd.classList.add('on');$('floor').style.opacity=1;
+  for(let i=5;i>=1;i--){
+    wandSend(i);n.textContent=i;n.classList.remove('tick');void n.offsetWidth;n.classList.add('tick');
+    tone(i===1?880:660,.18,'triangle',.12);noise(.5,.08,'bandpass',400+i*200,1800,2);
+    bubbles(4+(6-i)*3,getComputedStyle(document.documentElement).getPropertyValue('--liq').trim()||'#9fd8ff');
+    await sleep(1000);
+  }
+  wandSend(0);cd.classList.remove('on');$('floor').style.opacity='';
+}
 async function mix(){
   if(busy||phase!=='play')return;lastMix=Date.now();
   if(!items.length){say(STORY.empty);return}
-  busy=true;idleReset();$('stage').classList.add('mixing');SND.whoosh();
+  busy=true;idleReset();
+  await countdown();
+  $('stage').classList.add('mixing');SND.whoosh();
   const iv=setInterval(()=>bubbles(6,getComputedStyle(document.documentElement).getPropertyValue('--liq').trim()||'#9fd8ff'),110);
   await sleep(1500);clearInterval(iv);$('stage').classList.remove('mixing');
   await resolve();busy=false;lastMix=Date.now();idleReset();
@@ -729,6 +750,8 @@ $('bSound').onclick=()=>{setMute(!muted);if(!muted){A();SND.tick()}};setMute(mut
 /* ================= 魔杖訊號（MQTT） ================= */
 const CFG={url:store.get('pl_url','wss://broker.emqx.io:8084/mqtt'),topic:store.get('pl_topic','hogwarts/pinxian/potions')};
 // 同時收聽 Webduino 廣播伺服器（積木「廣播」用的）與自訂伺服器
+const WAND_TOPIC='hogwarts/pinxian/potions/wand2';
+function wandSend(t){clients.forEach(c=>{try{if(c.connected)c.publish(WAND_TOPIC,String(t))}catch(e){}})}
 const WEBDUINO={url:'wss://mqtt1.webduino.io/mqtt',username:'webduinomqtt',password:'ItiK5oeoK2hW'};
 let clients=[],okCount=0;
 function net(st){$('net').className='dot '+st}
@@ -752,15 +775,16 @@ function handle(raw){
   cmd=cmd.trim().toUpperCase();
   if(arg!=null&&String(arg).trim()!==''){const a=String(arg).trim();const i=/^\d+$/.test(a)?+a:EL.findIndex(e=>e.s.toUpperCase()===a.toUpperCase());
     if(i>=0&&i<5&&i!==sel&&!$('orb').classList.contains('fly')){sel=i;renderSel(true)}}
-  if($('book').classList.contains('show')&&(cmd==='ADD'||cmd==='SHAKE')){closeBook();return}
+  if($('book').classList.contains('show')&&(cmd==='ADD'||cmd==='SHAKE'||cmd==='STIR')){closeBook();return}
+  if(cmd==='STIR')cmd='SHAKE';
   if(phase==='doors'){if(cmd==='ADD'||cmd==='SHAKE')openDoors();return}
   if(phase==='cine'){if(cmd==='ADD'||cmd==='SHAKE')advance();return}
   if(phase!=='play')return;
-  if((cmd==='ADD'||cmd==='SHAKE')&&Date.now()-playSince<900)return; // 剛跳過劇情時的連按不算數
+  if((cmd==='ADD'||cmd==='SHAKE'||cmd==='STIR')&&Date.now()-playSince<900)return; // 剛跳過劇情時的連按不算數
   if(cmd==='PREV'){if(arg==null)pick(sel+4);else SND.tick()}
   else if(cmd==='NEXT'){if(arg==null)pick(sel+1);else SND.tick()}
   else if(cmd==='ADD')add();
-  else if(cmd==='SHAKE'){if(Date.now()-lastMix<3000)return;mix()}
+  else if(cmd==='SHAKE'||cmd==='STIR'){if(Date.now()-lastMix<3000)return;mix()}
 }
 const lib=$('mqttLib');if(window.mqtt)connect();else{lib.addEventListener('load',connect);lib.addEventListener('error',()=>net('off'))}
 $('bCfg').onclick=()=>{$('cUrl').value=CFG.url;$('cTopic').value=CFG.topic;$('cfg').classList.add('show');$('cUrl').focus()};
