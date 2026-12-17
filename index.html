@@ -644,16 +644,21 @@ function add(){
 }
 let lastMix=0,playSince=0;
 // 5 秒搖晃倒數：畫面顯示大數字，並把 5…1、0 廣播給攪拌魔杖的 LED
-// 持續搖晃才倒數：每收到一次搖晃訊號就記下時間；0.8 秒內有搖晃算「正在搖」
-// 每累積搖 1 秒少 1；停下來就暫停，停超過 6 秒取消這次攪拌（材料保留）
-const SHAKE_WINDOW=800,CANCEL_AFTER=6000;
+// 持續搖晃 5 秒才混合（防止碰撞誤觸）：
+// 收到搖晃訊號後 0.8 秒內算「正在搖」；每搖滿 1 秒少 1。
+// 中間停頓超過 1.5 秒＝不是持續搖晃，取消這次攪拌，回到原始畫面，下次從 5 重新開始。
+const SHAKE_WINDOW=800,STOP_LIMIT=1500;
 let lastShakeAt=0;
 function showNum(n){const b=$('cdN');b.textContent=n;b.classList.remove('tick');void b.offsetWidth;b.classList.add('tick');wandSend(n);
   tone(n===1?880:660,.18,'triangle',.12);noise(.5,.08,'bandpass',400+n*200,1800,2);
   bubbles(4+(6-n)*3,getComputedStyle(document.documentElement).getPropertyValue('--liq').trim()||'#9fd8ff')}
+let wandTimers=[];const wandLater=(f,ms)=>wandTimers.push(setTimeout(f,ms));
+function wandClear(){wandTimers.forEach(clearTimeout);wandTimers=[]}
+function wandReset(){wandSend('R');wandLater(()=>wandSend('R'),600)}   // 送兩次，避免網路掉包讓 LED 卡住
+function endCountdown(){const cd=$('cd');cd.classList.remove('on','paused');$('stage').classList.remove('stirring');$('floor').style.opacity=''}
 async function countdown(){
   const cd=$('cd');cd.classList.add('on');cd.classList.remove('paused');$('floor').style.opacity=1;
-  let n=5,acc=0,idle=0;showNum(n);
+  wandClear();let n=5,acc=0,idle=0;showNum(n);
   while(n>0){
     await sleep(100);
     if(Date.now()-lastShakeAt<SHAKE_WINDOW){
@@ -661,25 +666,22 @@ async function countdown(){
       if(acc>=1000){acc=0;n--;if(n>0)showNum(n)}
     }else{
       idle+=100;cd.classList.add('paused');$('stage').classList.remove('stirring');
-      if(idle>=CANCEL_AFTER){
-        cd.classList.remove('on','paused');$('stage').classList.remove('stirring');$('floor').style.opacity='';
-        wandSend('R');say('攪拌停下了……魔藥需要持續搖晃，再試一次。');return false;
-      }
+      if(idle>=STOP_LIMIT-SHAKE_WINDOW){endCountdown();wandReset();return false}
     }
   }
-  wandSend(0);setTimeout(()=>wandSend('R'),1500);   // 笑臉 1.5 秒後回到原始畫面
-  cd.classList.remove('on','paused');$('stage').classList.remove('stirring');$('floor').style.opacity='';
-  return true;
+  // 笑臉＝混合；1.5 秒後回到原始畫面（之後再補送一次，確保 LED 不會卡在笑臉）
+  wandSend(0);wandLater(()=>wandSend(0),300);wandLater(wandReset,1500);
+  endCountdown();return true;
 }
 async function mix(){
   if(busy||phase!=='play')return;
   if(!items.length){if(Date.now()-lastMix>4000){say(STORY.empty);wandSend('X');setTimeout(()=>{if(!busy&&phase==='play')wandSend('R')},1500)}return}
   busy=true;idleReset();
-  if(!await countdown()){busy=false;lastMix=Date.now()-2500;idleReset();return}
+  if(!await countdown()){busy=false;lastMix=0;idleReset();return}
   $('stage').classList.add('mixing');SND.whoosh();
   const iv=setInterval(()=>bubbles(6,getComputedStyle(document.documentElement).getPropertyValue('--liq').trim()||'#9fd8ff'),110);
   await sleep(1500);clearInterval(iv);$('stage').classList.remove('mixing');
-  await resolve();busy=false;lastMix=Date.now();idleReset();
+  await resolve();busy=false;lastMix=Date.now();idleReset();wandSend('R');
 }
 async function resolve(){
   const got=count(items);
@@ -761,7 +763,7 @@ addEventListener('keydown',e=>{
   if(k==='ArrowLeft'||k==='ArrowUp'){pick(sel+4);e.preventDefault()}
   else if(k==='ArrowRight'||k==='ArrowDown'){pick(sel+1);e.preventDefault()}
   else if(k==='Enter'){add();e.preventDefault()}
-  else if(k===' '){lastShakeAt=Date.now();if(!busy&&Date.now()-lastMix>=3000)mix();e.preventDefault()}
+  else if(k===' '){lastShakeAt=Date.now();if(!busy&&Date.now()-lastMix>=2000)mix();e.preventDefault()}
   else if(k==='Backspace'){if(!busy&&items.length){items=[];renderTray()}e.preventDefault()}
 });
 function setMute(m){muted=m;store.set('pl_mute',m?'1':'0');$('sw').style.opacity=m?0:1;$('bSound').style.opacity=m?.6:1}
@@ -813,7 +815,7 @@ function handle(raw){
   if(cmd==='PREV'){if(arg==null)pick(sel+4);else SND.tick()}
   else if(cmd==='NEXT'){if(arg==null)pick(sel+1);else SND.tick()}
   else if(cmd==='ADD')add();
-  else if(cmd==='SHAKE'||cmd==='STIR'){lastShakeAt=Date.now();if(busy||Date.now()-lastMix<3000)return;mix()}
+  else if(cmd==='SHAKE'||cmd==='STIR'){lastShakeAt=Date.now();if(busy||Date.now()-lastMix<2000)return;mix()}
 }
 const lib=$('mqttLib');if(window.mqtt)connect();else{lib.addEventListener('load',connect);lib.addEventListener('error',()=>net('off'))}
 $('bCfg').onclick=()=>{$('cUrl').value=CFG.url;$('cTopic').value=CFG.topic;$('cfg').classList.add('show');$('cUrl').focus()};
