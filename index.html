@@ -159,7 +159,7 @@ sub{font-size:.62em;vertical-align:-.22em}
       <g id="halo2" transform="translate(200 92) scale(1 .3)"><g class="ring rev" id="ringB"></g></g>
     </svg>
     <div class="pick" id="pick"><div class="orb" id="orb"></div><span id="pname"></span></div>
-    <div class="cd" id="cd" aria-live="assertive"><b id="cdN"></b><span>持續搖晃！</span></div>
+    <div class="cd" id="cd" aria-live="assertive"><b id="cdN"></b><span>魔藥攪拌中……</span></div>
     <div class="card" id="card"></div>
   </div>
 </section>
@@ -644,10 +644,7 @@ function add(){
 }
 let lastMix=0,playSince=0;
 // 5 秒搖晃倒數：畫面顯示大數字，並把 5…1、0 廣播給攪拌魔杖的 LED
-// 持續搖晃 5 秒才混合（防止碰撞誤觸）：
-// 收到搖晃訊號後 0.8 秒內算「正在搖」；每搖滿 1 秒少 1。
-// 中間停頓超過 1.5 秒＝不是持續搖晃，取消這次攪拌，回到原始畫面，下次從 5 重新開始。
-const SHAKE_WINDOW=800,STOP_LIMIT=1500;
+// 偵測到搖晃 → 自動倒數 5 秒（5、4、3、2、1）→ 笑臉＝混合 → 回到原始畫面
 let lastShakeAt=0;
 function showNum(n){const b=$('cdN');b.textContent=n;b.classList.remove('tick');void b.offsetWidth;b.classList.add('tick');wandSend(n);
   tone(n===1?880:660,.18,'triangle',.12);noise(.5,.08,'bandpass',400+n*200,1800,2);
@@ -655,23 +652,12 @@ function showNum(n){const b=$('cdN');b.textContent=n;b.classList.remove('tick');
 let wandTimers=[];const wandLater=(f,ms)=>wandTimers.push(setTimeout(f,ms));
 function wandClear(){wandTimers.forEach(clearTimeout);wandTimers=[]}
 function wandReset(){wandSend('R');wandLater(()=>wandSend('R'),600)}   // 送兩次，避免網路掉包讓 LED 卡住
-function endCountdown(){const cd=$('cd');cd.classList.remove('on','paused');$('stage').classList.remove('stirring');$('floor').style.opacity=''}
 async function countdown(){
-  const cd=$('cd');cd.classList.add('on');cd.classList.remove('paused');$('floor').style.opacity=1;
-  wandClear();let n=5,acc=0,idle=0;showNum(n);
-  while(n>0){
-    await sleep(100);
-    if(Date.now()-lastShakeAt<SHAKE_WINDOW){
-      idle=0;cd.classList.remove('paused');$('stage').classList.add('stirring');acc+=100;
-      if(acc>=1000){acc=0;n--;if(n>0)showNum(n)}
-    }else{
-      idle+=100;cd.classList.add('paused');$('stage').classList.remove('stirring');
-      if(idle>=STOP_LIMIT-SHAKE_WINDOW){endCountdown();wandReset();return false}
-    }
-  }
-  // 笑臉＝混合；1.5 秒後回到原始畫面（之後再補送一次，確保 LED 不會卡在笑臉）
-  wandSend(0);wandLater(()=>wandSend(0),300);wandLater(wandReset,1500);
-  endCountdown();return true;
+  wandClear();const cd=$('cd');cd.classList.add('on');$('floor').style.opacity=1;$('stage').classList.add('stirring');
+  for(let n=5;n>=1;n--){showNum(n);await sleep(1000)}
+  wandSend(0);wandLater(()=>wandSend(0),300);wandLater(wandReset,1500);   // 笑臉，1.5 秒後回到原始畫面
+  cd.classList.remove('on');$('stage').classList.remove('stirring');$('floor').style.opacity='';
+  return true;
 }
 async function mix(){
   if(busy||phase!=='play')return;
