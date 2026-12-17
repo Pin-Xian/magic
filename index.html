@@ -98,7 +98,7 @@ sub{font-size:.62em;vertical-align:-.22em}
 .mixing #floor{opacity:1;filter:drop-shadow(0 0 8px #ffc23d)}.mixing #halo2{opacity:.95;filter:drop-shadow(0 0 8px #3db8ff)}
 .mixing .ring{animation-duration:2.4s}.mixing .ring.rev{animation-duration:1.6s}
 #potG{transform-origin:200px 300px;transform-box:view-box}
-.mixing #potG{animation:wob .12s infinite alternate}
+.mixing #potG,.stirring #potG{animation:wob .12s infinite alternate}
 @keyframes wob{from{transform:rotate(-3.5deg) translateX(-3px)}to{transform:rotate(3.5deg) translateX(3px)}}
 /* 目前選材：漂浮的元素球 */
 .pick{position:absolute;left:clamp(4px,6%,90px);top:34%;display:grid;justify-items:center;gap:6px;animation:bob 5s ease-in-out infinite;z-index:3}
@@ -114,6 +114,8 @@ sub{font-size:.62em;vertical-align:-.22em}
 .cd b{font:900 clamp(90px,18vh,170px)/1 Cinzel;color:var(--gold2);text-shadow:0 0 30px #ffc23d,0 0 80px #e8b85c88,0 6px 0 #3a2410}
 .cd b.tick{animation:cdTick .9s ease-out}
 @keyframes cdTick{0%{transform:scale(1.8);opacity:0}25%{transform:scale(1);opacity:1}100%{transform:scale(.85);opacity:.6}}
+.cd.paused b{opacity:.45;filter:grayscale(.6);animation:none}
+.cd.paused span{color:#ff8a6b;animation:blink .8s infinite}
 .cd span{margin-top:6px;font-size:clamp(16px,2.4vh,22px);font-weight:900;letter-spacing:.2em;color:#fff;text-shadow:0 2px 10px #000}
 /* 藥水卡 */
 .card{position:absolute;left:50%;top:14%;z-index:5;width:min(92%,360px);transform:translate(-50%,10px) scale(.92);opacity:0;pointer-events:none;transition:.45s cubic-bezier(.2,1.4,.4,1);display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;padding:14px 18px;border-radius:16px;background:linear-gradient(180deg,#f6ecd3,#dcc59a);color:#2b1d0c;box-shadow:0 0 0 2px var(--pc),0 0 50px var(--pc),0 20px 40px #000a}
@@ -626,7 +628,7 @@ async function lessonIntro(i){
   l.rc.forEach((_,k)=>setTimeout(SND.tick,k*250));
   await waitAdvance(5200);
   sc.classList.remove('open');SND.scroll();await sleep(900);sc.classList.remove('show');
-  renderAll();phase='play';playSince=Date.now();SND.gong();idleReset();
+  renderAll();phase='play';playSince=Date.now();SND.gong();idleReset();wandSend('R');
 }
 
 /* ================= 遊戲動作 ================= */
@@ -642,21 +644,38 @@ function add(){
 }
 let lastMix=0,playSince=0;
 // 5 秒搖晃倒數：畫面顯示大數字，並把 5…1、0 廣播給攪拌魔杖的 LED
+// 持續搖晃才倒數：每收到一次搖晃訊號就記下時間；0.8 秒內有搖晃算「正在搖」
+// 每累積搖 1 秒少 1；停下來就暫停，停超過 6 秒取消這次攪拌（材料保留）
+const SHAKE_WINDOW=800,CANCEL_AFTER=6000;
+let lastShakeAt=0;
+function showNum(n){const b=$('cdN');b.textContent=n;b.classList.remove('tick');void b.offsetWidth;b.classList.add('tick');wandSend(n);
+  tone(n===1?880:660,.18,'triangle',.12);noise(.5,.08,'bandpass',400+n*200,1800,2);
+  bubbles(4+(6-n)*3,getComputedStyle(document.documentElement).getPropertyValue('--liq').trim()||'#9fd8ff')}
 async function countdown(){
-  const cd=$('cd'),n=$('cdN');cd.classList.add('on');$('floor').style.opacity=1;
-  for(let i=5;i>=1;i--){
-    wandSend(i);n.textContent=i;n.classList.remove('tick');void n.offsetWidth;n.classList.add('tick');
-    tone(i===1?880:660,.18,'triangle',.12);noise(.5,.08,'bandpass',400+i*200,1800,2);
-    bubbles(4+(6-i)*3,getComputedStyle(document.documentElement).getPropertyValue('--liq').trim()||'#9fd8ff');
-    await sleep(1000);
+  const cd=$('cd');cd.classList.add('on');cd.classList.remove('paused');$('floor').style.opacity=1;
+  let n=5,acc=0,idle=0;showNum(n);
+  while(n>0){
+    await sleep(100);
+    if(Date.now()-lastShakeAt<SHAKE_WINDOW){
+      idle=0;cd.classList.remove('paused');$('stage').classList.add('stirring');acc+=100;
+      if(acc>=1000){acc=0;n--;if(n>0)showNum(n)}
+    }else{
+      idle+=100;cd.classList.add('paused');$('stage').classList.remove('stirring');
+      if(idle>=CANCEL_AFTER){
+        cd.classList.remove('on','paused');$('stage').classList.remove('stirring');$('floor').style.opacity='';
+        wandSend('R');say('攪拌停下了……魔藥需要持續搖晃，再試一次。');return false;
+      }
+    }
   }
-  wandSend(0);cd.classList.remove('on');$('floor').style.opacity='';
+  wandSend(0);setTimeout(()=>wandSend('R'),1500);   // 笑臉 1.5 秒後回到原始畫面
+  cd.classList.remove('on','paused');$('stage').classList.remove('stirring');$('floor').style.opacity='';
+  return true;
 }
 async function mix(){
-  if(busy||phase!=='play')return;lastMix=Date.now();
-  if(!items.length){say(STORY.empty);return}
+  if(busy||phase!=='play')return;
+  if(!items.length){if(Date.now()-lastMix>4000){say(STORY.empty);wandSend('X');setTimeout(()=>{if(!busy&&phase==='play')wandSend('R')},1500)}return}
   busy=true;idleReset();
-  await countdown();
+  if(!await countdown()){busy=false;lastMix=Date.now()-2500;idleReset();return}
   $('stage').classList.add('mixing');SND.whoosh();
   const iv=setInterval(()=>bubbles(6,getComputedStyle(document.documentElement).getPropertyValue('--liq').trim()||'#9fd8ff'),110);
   await sleep(1500);clearInterval(iv);$('stage').classList.remove('mixing');
@@ -716,7 +735,7 @@ function showCert(){
 }
 function hideCert(){$('cert').classList.remove('show');fwOn=false}
 $('bRestart').onclick=async()=>{hideCert();mode='lesson';level=0;items=[];renderAll();await lessonIntro(0)};
-$('bFree').onclick=()=>{hideCert();mode='free';items=[];renderAll();phase='play';playSince=Date.now();say(STORY.free)};
+$('bFree').onclick=()=>{hideCert();mode='free';items=[];renderAll();phase='play';playSince=Date.now();wandSend('R');say(STORY.free)};
 
 /* ================= 開場 ================= */
 async function openDoors(){
@@ -737,22 +756,26 @@ addEventListener('keydown',e=>{
   const k=e.key;
   if(phase==='doors'){if(k==='Enter'||k===' '){openDoors();e.preventDefault()}return}
   if(phase==='cine'){if(k==='Enter'||k===' '){advance();e.preventDefault()}return}
+  if(k===' ')lastShakeAt=Date.now();
   if(phase!=='play')return;
   if(k==='ArrowLeft'||k==='ArrowUp'){pick(sel+4);e.preventDefault()}
   else if(k==='ArrowRight'||k==='ArrowDown'){pick(sel+1);e.preventDefault()}
   else if(k==='Enter'){add();e.preventDefault()}
-  else if(k===' '){mix();e.preventDefault()}
+  else if(k===' '){lastShakeAt=Date.now();if(!busy&&Date.now()-lastMix>=3000)mix();e.preventDefault()}
   else if(k==='Backspace'){if(!busy&&items.length){items=[];renderTray()}e.preventDefault()}
 });
 function setMute(m){muted=m;store.set('pl_mute',m?'1':'0');$('sw').style.opacity=m?0:1;$('bSound').style.opacity=m?.6:1}
 $('bSound').onclick=()=>{setMute(!muted);if(!muted){A();SND.tick()}};setMute(muted);
 
 /* ================= 魔杖訊號（MQTT） ================= */
-const CFG={url:store.get('pl_url','wss://broker.emqx.io:8084/mqtt'),topic:store.get('pl_topic','hogwarts/pinxian/potions')};
+// 預設只連 Webduino 廣播伺服器（魔杖用的就是它），少一條連線就少一份負擔
+const WD_URL='wss://mqtt1.webduino.io/mqtt';
+const CFG={url:(u=>u&&!/broker\.emqx\.io/.test(u)?u:WD_URL)(store.get('pl_url','')),topic:store.get('pl_topic','hogwarts/pinxian/potions')};
 // 同時收聽 Webduino 廣播伺服器（積木「廣播」用的）與自訂伺服器
 const WAND_TOPIC='hogwarts/pinxian/potions/wand2';
-function wandSend(t){clients.forEach(c=>{try{if(c.connected)c.publish(WAND_TOPIC,String(t))}catch(e){}})}
-const WEBDUINO={url:'wss://mqtt1.webduino.io/mqtt',username:'webduinomqtt',password:'ItiK5oeoK2hW'};
+const wandLog=[];window.potionWandLog=()=>wandLog.join(' ');
+function wandSend(t){wandLog.push(String(t));if(wandLog.length>60)wandLog.shift();clients.forEach(c=>{try{if(c.connected)c.publish(WAND_TOPIC,String(t))}catch(e){}})}
+const WEBDUINO={url:WD_URL,username:'webduinomqtt',password:'ItiK5oeoK2hW'};
 let clients=[],okCount=0;
 function net(st){$('net').className='dot '+st}
 function connect(){
@@ -760,13 +783,17 @@ function connect(){
   clients.forEach(c=>{try{c.end(true)}catch(e){}});clients=[];okCount=0;net('wait');
   const list=[WEBDUINO];if(CFG.url&&CFG.url!==WEBDUINO.url)list.push({url:CFG.url});
   for(const b of list){
-    const c=mqtt.connect(b.url,{clientId:'potions_'+Math.random().toString(16).slice(2,10),clean:true,reconnectPeriod:3000,connectTimeout:8000,username:b.username,password:b.password,protocolVersion:4});
-    c.on('connect',()=>{c.subscribe(CFG.topic,{qos:0});okCount++;net('on')});
+    const c=mqtt.connect(b.url,{clientId:'potions_'+Math.random().toString(16).slice(2,10),clean:true,keepalive:10,reconnectPeriod:500,connectTimeout:4000,
+      queueQoSZero:false,resubscribe:true,username:b.username,password:b.password,protocolVersion:4});
+    c.on('connect',()=>{c.subscribe(CFG.topic,{qos:0});okCount++;net('on');if(phase==='play'&&!busy)setTimeout(()=>wandSend('R'),300)});
+    c.on('offline',()=>net('wait'));
     c.on('close',()=>{if(!clients.some(x=>x.connected))net('off')});
     c.on('message',(t,buf)=>handle(buf.toString()));
     clients.push(c);
   }
 }
+function revive(){clients.forEach(c=>{if(!c.connected&&!c.reconnecting){try{c.reconnect()}catch(e){}}})}
+addEventListener('online',revive);document.addEventListener('visibilitychange',()=>{if(!document.hidden)revive()});
 // 指令：PREV / NEXT / ADD / SHAKE，可帶編號同步，例如 NEXT:2、ADD:2
 function handle(raw){
   let s=String(raw).trim(),cmd=s,arg=null;
@@ -776,15 +803,17 @@ function handle(raw){
   if(arg!=null&&String(arg).trim()!==''){const a=String(arg).trim();const i=/^\d+$/.test(a)?+a:EL.findIndex(e=>e.s.toUpperCase()===a.toUpperCase());
     if(i>=0&&i<5&&i!==sel){sel=i;renderSel(true)}}
   if($('book').classList.contains('show')&&(cmd==='ADD'||cmd==='SHAKE'||cmd==='STIR')){closeBook();return}
+  if(cmd==='READY'){if(phase==='play'&&!busy)wandSend('R');return}
   if(cmd==='STIR')cmd='SHAKE';
   if(phase==='doors'){if(cmd==='ADD'||cmd==='SHAKE')openDoors();return}
   if(phase==='cine'){if(cmd==='ADD'||cmd==='SHAKE')advance();return}
   if(phase!=='play')return;
+  if(cmd==='SHAKE'||cmd==='STIR')lastShakeAt=Date.now();
   if((cmd==='ADD'||cmd==='SHAKE'||cmd==='STIR')&&Date.now()-playSince<900)return; // 剛跳過劇情時的連按不算數
   if(cmd==='PREV'){if(arg==null)pick(sel+4);else SND.tick()}
   else if(cmd==='NEXT'){if(arg==null)pick(sel+1);else SND.tick()}
   else if(cmd==='ADD')add();
-  else if(cmd==='SHAKE'||cmd==='STIR'){if(Date.now()-lastMix<3000)return;mix()}
+  else if(cmd==='SHAKE'||cmd==='STIR'){lastShakeAt=Date.now();if(busy||Date.now()-lastMix<3000)return;mix()}
 }
 const lib=$('mqttLib');if(window.mqtt)connect();else{lib.addEventListener('load',connect);lib.addEventListener('error',()=>net('off'))}
 $('bCfg').onclick=()=>{$('cUrl').value=CFG.url;$('cTopic').value=CFG.topic;$('cfg').classList.add('show');$('cUrl').focus()};
