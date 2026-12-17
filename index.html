@@ -652,16 +652,17 @@ function showNum(n){const b=$('cdN');b.textContent=n;b.classList.remove('tick');
 let wandTimers=[];const wandLater=(f,ms)=>wandTimers.push(setTimeout(f,ms));
 function wandClear(){wandTimers.forEach(clearTimeout);wandTimers=[]}
 function wandReset(){wandSend('R');wandLater(()=>wandSend('R'),600)}   // 送兩次，避免網路掉包讓 LED 卡住
+let counting=false,xUntil=0;
 async function countdown(){
-  wandClear();const cd=$('cd');cd.classList.add('on');$('floor').style.opacity=1;$('stage').classList.add('stirring');
+  counting=true;wandClear();const cd=$('cd');cd.classList.add('on');$('floor').style.opacity=1;$('stage').classList.add('stirring');
   for(let n=5;n>=1;n--){showNum(n);await sleep(1000)}
-  wandSend(0);wandLater(()=>wandSend(0),300);wandLater(wandReset,1500);   // 笑臉，1.5 秒後回到原始畫面
-  cd.classList.remove('on');$('stage').classList.remove('stirring');$('floor').style.opacity='';
+  wandSend(0);wandLater(wandReset,1500);   // 笑臉，1.5 秒後回到原始畫面
+  counting=false;cd.classList.remove('on');$('stage').classList.remove('stirring');$('floor').style.opacity='';
   return true;
 }
 async function mix(){
   if(busy||phase!=='play')return;
-  if(!items.length){if(Date.now()-lastMix>4000){say(STORY.empty);wandSend('X');setTimeout(()=>{if(!busy&&phase==='play')wandSend('R')},1500)}return}
+  if(!items.length){if(Date.now()-lastMix>4000){say(STORY.empty);wandSend('X');xUntil=Date.now()+1400;setTimeout(()=>{if(!busy&&phase==='play')wandSend('R')},1500)}return}
   busy=true;idleReset();
   if(!await countdown()){busy=false;lastMix=0;idleReset();return}
   $('stage').classList.add('mixing');SND.whoosh();
@@ -792,6 +793,7 @@ function handle(raw){
     if(i>=0&&i<5&&i!==sel){sel=i;renderSel(true)}}
   if($('book').classList.contains('show')&&(cmd==='ADD'||cmd==='SHAKE'||cmd==='STIR')){closeBook();return}
   if(cmd==='READY'){if(phase==='play'&&!busy)wandSend('R');return}
+  if(cmd==='STIR')setTimeout(()=>{if(!counting&&Date.now()>xUntil)wandSend('R')},300);
   if(cmd==='STIR')cmd='SHAKE';
   if(phase==='doors'){if(cmd==='ADD'||cmd==='SHAKE')openDoors();return}
   if(phase==='cine'){if(cmd==='ADD'||cmd==='SHAKE')advance();return}
