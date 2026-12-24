@@ -649,14 +649,14 @@ let lastMix=0,playSince=0;
 let lastShakeAt=0;
 function showNum(n){const b=$('cdN');b.textContent=n;b.classList.remove('tick');void b.offsetWidth;b.classList.add('tick');wandSend(n);
   tone(n===1?880:660,.18,'triangle',.12);noise(.5,.08,'bandpass',400+n*200,1800,2);
-  bubbles(4+(6-n)*3,getComputedStyle(document.documentElement).getPropertyValue('--liq').trim()||'#9fd8ff')}
+  bubbles(6+(4-n)*5,getComputedStyle(document.documentElement).getPropertyValue('--liq').trim()||'#9fd8ff')}
 let wandTimers=[];const wandLater=(f,ms)=>wandTimers.push(setTimeout(f,ms));
 function wandClear(){wandTimers.forEach(clearTimeout);wandTimers=[]}
 function wandReset(){wandSend('R');wandLater(()=>wandSend('R'),600)}   // 送兩次，避免網路掉包讓 LED 卡住
 let counting=false,xUntil=0;
 async function countdown(){
   counting=true;wandClear();const cd=$('cd');cd.classList.add('on');$('floor').style.opacity=1;$('stage').classList.add('stirring');
-  for(let n=5;n>=1;n--){showNum(n);await sleep(1000)}
+  for(let n=3;n>=1;n--){showNum(n);await sleep(1000)}
   wandSend(0);wandLater(wandReset,1500);   // 笑臉，1.5 秒後回到原始畫面
   counting=false;cd.classList.remove('on');$('stage').classList.remove('stirring');$('floor').style.opacity='';
   return true;
@@ -751,7 +751,7 @@ addEventListener('keydown',e=>{
   if(k==='ArrowLeft'||k==='ArrowUp'){pick(sel+4);e.preventDefault()}
   else if(k==='ArrowRight'||k==='ArrowDown'){pick(sel+1);e.preventDefault()}
   else if(k==='Enter'){add();e.preventDefault()}
-  else if(k===' '){lastShakeAt=Date.now();if(!busy&&Date.now()-lastMix>=2000)mix();e.preventDefault()}
+  else if(k===' '){lastShakeAt=Date.now();if(!busy&&Date.now()-lastMix>=1500)mix();e.preventDefault()}
   else if(k==='Backspace'){if(!busy&&items.length){items=[];renderTray()}e.preventDefault()}
 });
 function setMute(m){muted=m;store.set('pl_mute',m?'1':'0');$('sw').style.opacity=m?0:1;$('bSound').style.opacity=m?.6:1}
@@ -799,7 +799,7 @@ function handle(raw){
   if(arg!=null&&String(arg).trim()!==''){const a=String(arg).trim();const i=/^\d+$/.test(a)?+a:EL.findIndex(e=>e.s.toUpperCase()===a.toUpperCase());
     if(i>=0&&i<5&&i!==sel){sel=i;renderSel(true)}}
   if(cmd==='PREV'||cmd==='NEXT'||cmd==='ADD'||cmd==='READY')ack1();
-  if(cmd==='STIR'){const ok=phase==='play'&&!busy&&!$('book').classList.contains('show')&&Date.now()-playSince>=900&&Date.now()-lastMix>=2000&&items.length>0;
+  if(cmd==='STIR'){const ok=phase==='play'&&!busy&&!$('book').classList.contains('show')&&Date.now()-playSince>=900&&Date.now()-lastMix>=1500&&items.length>0;
     reply2(ok?'K':'N');}
   if(cmd==='READY')reply2('K');
   if($('book').classList.contains('show')&&(cmd==='ADD'||cmd==='SHAKE'||cmd==='STIR')){closeBook();return}
@@ -813,7 +813,7 @@ function handle(raw){
   if(cmd==='PREV'){if(arg==null)pick(sel+4);else SND.tick()}
   else if(cmd==='NEXT'){if(arg==null)pick(sel+1);else SND.tick()}
   else if(cmd==='ADD')add();
-  else if(cmd==='SHAKE'||cmd==='STIR'){lastShakeAt=Date.now();if(busy||Date.now()-lastMix<2000)return;mix()}
+  else if(cmd==='SHAKE'||cmd==='STIR'){lastShakeAt=Date.now();if(busy||Date.now()-lastMix<1500)return;mix()}
 }
 const lib=$('mqttLib');if(window.mqtt)connect();else{lib.addEventListener('load',connect);lib.addEventListener('error',()=>net('off'))}
 $('bCfg').onclick=()=>{$('cUrl').value=CFG.url;$('cTopic').value=CFG.topic;$('cfg').classList.add('show');$('cUrl').focus()};
