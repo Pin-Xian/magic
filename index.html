@@ -767,12 +767,10 @@ const wandLog=[];window.potionWandLog=()=>wandLog.join(' ');
 function ack1(){clients.forEach(c=>{try{if(c.connected)c.publish(WAND1_TOPIC,'K')}catch(e){}})}  // 回覆選材魔杖：收到了
 // 攪拌魔杖狀態：每秒重送一次（訊號掉了下一秒就補回；也讓魔杖知道連線還活著）
 let wandState='R',holdUntil=0;
-setInterval(()=>{
-  if(!counting&&Date.now()>holdUntil&&wandState!=='R')wandState='R';
-  wandRaw(wandState);
-},1000);
+
 function wandSend(t){t=String(t);wandState=t;if(t==='0')holdUntil=Date.now()+1500;if(t==='X')holdUntil=Date.now()+1400;wandLog.push(t);if(wandLog.length>60)wandLog.shift();wandRaw(t)}
-function wandRaw(t){clients.forEach(c=>{try{if(c.connected)c.publish(WAND_TOPIC,String(t))}catch(e){}})}
+function wandRaw(t){}   // 攪拌魔杖自己倒數，不需要網頁傳數字
+function reply2(t){wandLog.push('→'+t);if(wandLog.length>60)wandLog.shift();clients.forEach(c=>{try{if(c.connected)c.publish(WAND_TOPIC,t)}catch(e){}})}  // 回覆攪拌魔杖：K＝開始攪拌，N＝現在不行
 const WEBDUINO={url:WD_URL,username:'webduinomqtt',password:'ItiK5oeoK2hW'};
 let clients=[],okCount=0;
 function net(st){$('net').className='dot '+st}
@@ -801,7 +799,9 @@ function handle(raw){
   if(arg!=null&&String(arg).trim()!==''){const a=String(arg).trim();const i=/^\d+$/.test(a)?+a:EL.findIndex(e=>e.s.toUpperCase()===a.toUpperCase());
     if(i>=0&&i<5&&i!==sel){sel=i;renderSel(true)}}
   if(cmd==='PREV'||cmd==='NEXT'||cmd==='ADD'||cmd==='READY')ack1();
-  if(cmd==='STIR')setTimeout(()=>{if(!counting&&Date.now()>xUntil)wandSend('R')},300);
+  if(cmd==='STIR'){const ok=phase==='play'&&!busy&&!$('book').classList.contains('show')&&Date.now()-playSince>=900&&Date.now()-lastMix>=2000&&items.length>0;
+    reply2(ok?'K':'N');}
+  if(cmd==='READY')reply2('K');
   if($('book').classList.contains('show')&&(cmd==='ADD'||cmd==='SHAKE'||cmd==='STIR')){closeBook();return}
   if(cmd==='READY'){if(phase==='play'&&!busy)wandSend('R');return}
   if(cmd==='STIR')cmd='SHAKE';
