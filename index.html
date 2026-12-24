@@ -669,7 +669,8 @@ async function mix(){
   $('stage').classList.add('mixing');SND.whoosh();
   const iv=setInterval(()=>bubbles(6,getComputedStyle(document.documentElement).getPropertyValue('--liq').trim()||'#9fd8ff'),110);
   await sleep(1500);clearInterval(iv);$('stage').classList.remove('mixing');
-  await resolve();busy=false;lastMix=Date.now();idleReset();wandSend('R');
+  await resolve();busy=false;lastMix=Date.now();idleReset();
+  setTimeout(()=>reply2('D'),1500);   // 告訴攪拌魔杖：完成，可以再攪拌
 }
 async function resolve(){
   const got=count(items);
@@ -801,7 +802,6 @@ function handle(raw){
   if(cmd==='PREV'||cmd==='NEXT'||cmd==='ADD'||cmd==='READY')ack1();
   if(cmd==='STIR'){const ok=phase==='play'&&!busy&&!$('book').classList.contains('show')&&Date.now()-playSince>=900&&Date.now()-lastMix>=1500&&items.length>0;
     reply2(ok?'K':'N');}
-  if(cmd==='READY')reply2('K');
   if($('book').classList.contains('show')&&(cmd==='ADD'||cmd==='SHAKE'||cmd==='STIR')){closeBook();return}
   if(cmd==='READY'){if(phase==='play'&&!busy)wandSend('R');return}
   if(cmd==='STIR')cmd='SHAKE';
