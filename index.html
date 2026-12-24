@@ -762,8 +762,9 @@ $('bSound').onclick=()=>{setMute(!muted);if(!muted){A();SND.tick()}};setMute(mut
 const WD_URL='wss://mqtt1.webduino.io/mqtt';
 const CFG={url:(u=>u&&!/broker\.emqx\.io/.test(u)?u:WD_URL)(store.get('pl_url','')),topic:store.get('pl_topic','hogwarts/pinxian/potions')};
 // 同時收聽 Webduino 廣播伺服器（積木「廣播」用的）與自訂伺服器
-const WAND_TOPIC='hogwarts/pinxian/potions/wand2';
+const WAND_TOPIC='hogwarts/pinxian/potions/wand2',WAND1_TOPIC='hogwarts/pinxian/potions/wand1';
 const wandLog=[];window.potionWandLog=()=>wandLog.join(' ');
+function ack1(){clients.forEach(c=>{try{if(c.connected)c.publish(WAND1_TOPIC,'K')}catch(e){}})}  // 回覆選材魔杖：收到了
 function wandSend(t){wandLog.push(String(t));if(wandLog.length>60)wandLog.shift();clients.forEach(c=>{try{if(c.connected)c.publish(WAND_TOPIC,String(t))}catch(e){}})}
 const WEBDUINO={url:WD_URL,username:'webduinomqtt',password:'ItiK5oeoK2hW'};
 let clients=[],okCount=0;
@@ -792,9 +793,10 @@ function handle(raw){
   cmd=cmd.trim().toUpperCase();
   if(arg!=null&&String(arg).trim()!==''){const a=String(arg).trim();const i=/^\d+$/.test(a)?+a:EL.findIndex(e=>e.s.toUpperCase()===a.toUpperCase());
     if(i>=0&&i<5&&i!==sel){sel=i;renderSel(true)}}
+  if(cmd==='PREV'||cmd==='NEXT'||cmd==='ADD'||cmd==='READY')ack1();
+  if(cmd==='STIR')setTimeout(()=>{if(!counting&&Date.now()>xUntil)wandSend('R')},300);
   if($('book').classList.contains('show')&&(cmd==='ADD'||cmd==='SHAKE'||cmd==='STIR')){closeBook();return}
   if(cmd==='READY'){if(phase==='play'&&!busy)wandSend('R');return}
-  if(cmd==='STIR')setTimeout(()=>{if(!counting&&Date.now()>xUntil)wandSend('R')},300);
   if(cmd==='STIR')cmd='SHAKE';
   if(phase==='doors'){if(cmd==='ADD'||cmd==='SHAKE')openDoors();return}
   if(phase==='cine'){if(cmd==='ADD'||cmd==='SHAKE')advance();return}
