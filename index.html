@@ -765,7 +765,14 @@ const CFG={url:(u=>u&&!/broker\.emqx\.io/.test(u)?u:WD_URL)(store.get('pl_url','
 const WAND_TOPIC='hogwarts/pinxian/potions/wand2',WAND1_TOPIC='hogwarts/pinxian/potions/wand1';
 const wandLog=[];window.potionWandLog=()=>wandLog.join(' ');
 function ack1(){clients.forEach(c=>{try{if(c.connected)c.publish(WAND1_TOPIC,'K')}catch(e){}})}  // 回覆選材魔杖：收到了
-function wandSend(t){wandLog.push(String(t));if(wandLog.length>60)wandLog.shift();clients.forEach(c=>{try{if(c.connected)c.publish(WAND_TOPIC,String(t))}catch(e){}})}
+// 攪拌魔杖狀態：每秒重送一次（訊號掉了下一秒就補回；也讓魔杖知道連線還活著）
+let wandState='R',holdUntil=0;
+setInterval(()=>{
+  if(!counting&&Date.now()>holdUntil&&wandState!=='R')wandState='R';
+  wandRaw(wandState);
+},1000);
+function wandSend(t){t=String(t);wandState=t;if(t==='0')holdUntil=Date.now()+1500;if(t==='X')holdUntil=Date.now()+1400;wandLog.push(t);if(wandLog.length>60)wandLog.shift();wandRaw(t)}
+function wandRaw(t){clients.forEach(c=>{try{if(c.connected)c.publish(WAND_TOPIC,String(t))}catch(e){}})}
 const WEBDUINO={url:WD_URL,username:'webduinomqtt',password:'ItiK5oeoK2hW'};
 let clients=[],okCount=0;
 function net(st){$('net').className='dot '+st}
